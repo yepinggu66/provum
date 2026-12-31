@@ -1,0 +1,23 @@
+# Statistics in original sample order
+fn span(xs: Array) -> Float {
+    assert(len(xs) > 0)
+    return float(max(xs)) - min(xs)
+}
+fn rms(xs: Array) -> Float {
+    assert(len(xs) > 0)
+    let total = 0.0
+    for x in xs { total = total + float(x) * x }
+    return sqrt(total / len(xs))
+}
+fn meanAbsoluteChange(xs: Array) -> Float {
+    assert(len(xs) > 1)
+    let total = 0.0
+    for i in range(1,len(xs)) { total = total + abs(float(xs[i]) - xs[i - 1]) }
+    return total / (len(xs) - 1)
+}
+fn mad(xs: Array) -> Float {
+    let center = mean(xs)
+    let total = 0.0
+    for x in xs { total = total + abs(x - center) }
+    return total / len(xs)
+}

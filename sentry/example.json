@@ -1,0 +1,8 @@
+{"chain_valid":true,"events":[
+{"seq":106,"tool_name":"workspace.apply","action":"BLOCK","latency_ms":142},
+{"seq":105,"tool_name":"notes.read","action":"ALLOW","latency_ms":6.4},
+{"seq":104,"tool_name":"report.export","action":"REDACT","latency_ms":27.1},
+{"seq":103,"tool_name":"workspace.list","action":"ALLOW","latency_ms":12.2},
+{"seq":102,"tool_name":"report.export","action":"ALLOW","latency_ms":116},
+{"seq":101,"tool_name":"notes.read","action":"ALLOW","latency_ms":3.8}],
+"pending":[{"tool":"report.export","severity":"MEDIUM"},{"tool":"workspace.apply","severity":"CRITICAL"},{"tool":"notes.share","severity":"HIGH"}]}

@@ -1,0 +1,5 @@
+let batch = input("replay")
+assert(batch.high in ["review", "block"])
+for i in range(len(batch.events)) {
+    print(i, candidate(batch.events[i], batch.high))
+}

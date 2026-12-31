@@ -1,0 +1,20 @@
+let 数据 = input("file.series")
+let 概况 = input("file.summary")
+if input("file.mode") == "variation" {
+    ui.window("序列分析","查看概况")
+    ui.card("极差", series.span(数据))
+    ui.card("均方根", series.rms(数据))
+    ui.card("平均绝对偏差", series.mad(数据))
+    ui.card("平均绝对变化", series.meanAbsoluteChange(数据))
+    ui.card("最大跳变", 概况.delta)
+    ui.chart("波动分析","原始值","最大跳变")
+} else {
+    ui.window("序列分析","查看波动")
+    ui.card("样本数", len(数据))
+    ui.card("平均值", 概况.avg)
+    ui.card("总体标准差", 概况.sd)
+    ui.card("最小值", 概况.low)
+    ui.card("最大值", 概况.high)
+    ui.chart("采样趋势","原始值","最大跳变")
+}
+ui.controls("输入数据","分析数据","恢复示例")

@@ -1,0 +1,113 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project X · Discovery 0.4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f4;color:#183745;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1100px;padding:18px;margin:auto}
+header,section{padding:clamp(15px,3.4vw,32px);border-radius:17px;background:white;margin:0 0 17px}
+header{background:#103647;color:white}header small{letter-spacing:2px;color:#80e2c9}h1{font-size:clamp(24px,4vw,36px);line-height:1.25;margin:12px 0}h2{font-size:21px;margin:0 0 12px}
+p{margin:10px 0}header p{color:#dbebf2}.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(154px,1fr));margin-top:20px}.cards div{background:#19495a;padding:12px 18px;border-radius:11px}.cards strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:#8deacb}
+.cards .bad{color:#ffc395}b{color:#007668}em{font-style:normal;color:#a8440d}aside,summary{font-size:14px;color:#4c6876}details{margin:12px 0}summary{font-weight:600;cursor:pointer}
+.flow{overflow:auto}table{font-variant-numeric:tabular-nums;border-collapse:collapse;white-space:nowrap;width:100%}td,th{text-align:right;padding:9px 12px;border-bottom:1px solid #dfebed}th{color:#52707c;background:#f3f7f8;font-size:13px}td:first-child,th:first-child{text-align:left}
+svg{width:100%;font-size:13px;fill:#446877}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select,input,textarea{font:inherit;border:1px solid #b6cbd1;color:#1a3a4b;background:#fff;padding:8px 12px;border-radius:8px;max-width:100%}button,select{cursor:pointer}button{background:#007568;color:#fff;border:none}button:hover{background:#055d55}
+input[type=range]{width:100%;accent-color:#007568;padding:0}#formula,textarea,code{font:15px/1.5 Consolas,monospace;background:#f0f6f7}
+#formula{flex:1 1 210px}textarea{width:100%;resize:vertical}code{display:block;overflow-wrap:anywhere;padding:12px 14px;border-radius:8px}#readout{padding:10px;background:#f2f7f8;border-radius:10px;font-variant-numeric:tabular-nums}
+#err,#csvnote{color:#a8440d}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:#adebdf}
+</style>
+<main><header><small>PROJECT X　/　DISCOVERY 0.4</small>
+<h1>跳变发生后，何时该跟随新读数？</h1>
+<p>固定模型复测 · 10 批共 12,000 条独立模拟序列 · 相对 V0.3 的平均误差降幅</p>
+<nav><a href="#trace">逐点查看</a><a href="#results">独立测试</a><a href="#lab">公式筛选</a><a href="#file">读数对比</a></nav>
+<div class="cards" id="cards"></div></header>
+<section id="trace"><h2>01　观察算法如何响应变化</h2>
+<p>前两次读数相差至少 11，最新读数与上次之差不超过 6，且最新读数仍在跳变前读数的同一变化方向，才启用候选公式。其他时刻沿用 V0.3。</p>
+<div class="bar"><select id="scene" aria-label="演示工况"><option value="step">阶跃</option><option value="spike">尖峰</option><option value="switch">连续切换</option><option value="server">模拟服务器请求量</option><option value="steady">稳定</option><option value="wave">周期</option></select><button id="next">换一条序列</button><button id="event">下个触发点</button></div>
+<p>灰线 · 观测　深蓝 · 模拟真值　<em>橙线 · V0.3</em>　<b>绿线 · 候选输出</b>　绿点 · 规则触发</p>
+<div id="graph"></div><input type="range" id="index" min="0" max="179" value="26" aria-label="采样序号">
+<div id="readout"></div>
+<p class="bar"><input id="formula" aria-label="候选公式" value="avg(x,b)" maxlength="640"><select id="mode" aria-label="公式启用条件"><option value="confirm">确认后启用</option><option value="always">始终启用</option></select><button id="apply">试算</button><button id="reset">恢复</button></p>
+<div id="err" role="status"></div><aside id="demo"></aside>
+<details><summary>如何编写公式</summary>
+<p>x、y、z 表示当前、前一次和前两次的读数。p 是上次候选输出，b 是 V0.3，v 是 V0.2，s 是慢速平滑。avg 取两数平均，fast 对第一项给 75% 权重，med 取三数中位数。near5(a,b,c,d) 在前两项绝对差不超过 5 时选 c，否则选 d。也支持 near2 和 near10。</p>
+<code>near5(x,y,b,fast(b,x))</code><p>上方试算仅改变演示曲线和下方 CSV 对比，不改动封存实验。横轴为采样序号，纵轴为无量纲模拟读数。</p></details></section>
+<section id="results"><h2>02　何时有效，何时回退</h2>
+<p>常规阶跃改善较明显。强化干扰的尖峰场景和服务器请求量的总体误差有所上升。表中负值代表退步。突变按模拟真值单步变化超过 6 标记，取当点及随后两点计算误差。</p>
+<div class="flow" id="stats"></div>
+<aside>各行均为 10 批结果。每批 400 条常规、400 条强化、200 条连续切换和 200 条模拟服务器序列。跳过开头 5 点。加权方式为每批独立计算均方根误差降幅，再对 10 批取平均。</aside>
+<details><summary>首批独立测试 · 查看原始 RMSE</summary><div class="flow" id="hold"></div></details>
+<p>通过条件是各工况总体误差回退不超过 1%，并且四个测试集的突变窗口误差全部下降。该容差是研发选择，不能当作生产验收标准。</p></section>
+<section id="lab"><h2>03　为什么没有选择第一轮的最优公式</h2>
+<p>两种搜索各评估 1,080 条表达式，分别使用进化和随机方法。训练前先排掉重复结构，筛选时同时考虑整体误差、突变误差和操作数量。</p>
+<code id="first"></code><p>首轮进化候选在常规工况下突变误差改善 20.02%，总体误差却增加 6.34%。将这条公式直接用于全部采样点会放大尖峰影响。</p>
+<div class="flow" id="trial"></div>
+<p>第二轮由开发者提出“等待下一点确认”的约束，程序组合阈值与公式，筛选 1,645 个组合。使用全新数据复验。下表列出第二轮验证集排名靠前的组合，不是最终测试排名。</p>
+<div class="flow" id="candidates"></div>
+<aside>V0.4 运行时使用 V0.3 的冻结模型。公式的生成、去重和选择由程序完成，本轮未调用语言模型。阈值依赖读数量纲，不可直接迁移到物理设备。</aside></section>
+<section id="file"><h2>04　对比自己的读数</h2><p>仅在本页本地计算。支持 UTF-8 单列 CSV，首行可写 reading。文件不超过 3 MB，最多 100,000 行。没有已知真值时只给出滤波读数。</p>
+<input type="file" id="upload" accept=".csv,.txt"><textarea rows="5" id="input" aria-label="输入数据">80
+81
+79
+98
+96
+95
+94</textarea>
+<div class="bar"><button id="go">按上方公式计算</button><button id="download" disabled>保存 CSV</button></div><p id="csvnote" role="status"></p>
+<textarea rows="6" id="output" readonly aria-label="输出预览"></textarea></section>
+<aside>离线研究版。硬件控制、实时保证与生产部署均不在本项目的验证范围内。</aside></main>
+<script>
+/*INSERT_CORE*/
+const $=id=>document.getElementById(id),engine=Discovery(),language=Expressions(),run=Replay(engine,language,D.model,D.lock.chosen);
+const group={base:"常规",shift:"强化",switch:"连续切换",server:"请求量"},kind={all:"总体",step:"阶跃",wave:"周期",steady:"稳定",spike:"尖峰"};
+function pct(v){return v==null?"—":Math.abs(v)<.000005?"0.000%":(100*v).toFixed(3)+"%"}
+const mark=x=>x==null?"—":x<-.000005?"<em>"+pct(x)+"</em>":"<b>"+pct(x)+"</b>";
+const tag=r=>group[r.stage]+" · "+kind[r.kind];
+function table(k,heads,rows){
+ const tr=(k,r)=>"<tr>"+r.map(x=>"<"+k+">"+x+"</"+k+">").join("")+"</tr>";
+ $(k).innerHTML="<table>"+tr("th",heads)+rows.map(r=>tr("td",r)).join("")+"</table>"
+}
+$("cards").innerHTML=D.stress.summary.filter(r=>r.kind==="all").map(r=>'<div>'+group[r.stage]+'<strong class="'+(r.avg<0?"bad":"")+'">'+pct(r.avg)+'</strong></div>').join("");
+table("stats",["场景","平均降幅","最差批次","最佳批次","突变窗口降幅","通过批次"],D.stress.summary.map(r=>[tag(r),mark(r.avg),mark(r.worst),mark(r.best),mark(r.edge),r.passes+"/10"]));
+const refs=D.follow.rows.filter(x=>x.arm==="baseline");
+table("hold",["场景","V0.3","确认后融合","误差降幅"],D.follow.rows.filter(x=>x.arm==="confirm").map((r,i)=>[tag(r),refs[i].rmse.toFixed(4),r.rmse.toFixed(4),mark(r.gain)]));
+$("first").textContent=D.frozen.locked.evolve;
+table("trial",["首轮场景","进化整体","进化突变","随机整体","随机突变"],Object.keys(group).map(k=>[group[k],...D.primary.filter(r=>r.stage===k&&r.kind==="all"&&["evolve","random"].includes(r.arm)).flatMap(r=>[mark(r.gain),mark(r.edgeGain)])]));
+table("candidates",["表达式","跳变下限","确认差上限","分项最差降幅","突变最差降幅"],D.top.map(r=>[r.formula,r.jump,r.agree,mark(r.worst),mark(r.event)]));
+let serial=0,current,tx,blobText="";
+function invalidate(){blobText="";$("download").disabled=true;$("output").value="";$("csvnote").textContent=""}
+function refresh(){
+ try{
+  invalidate();
+  const k=$("scene").value,m=["switch","server"].includes(k)?k:"base";
+  const s=engine.generate(850004+serial,m,1).find(a=>a.k===k);
+  const a=run(s.raw,$("formula").value,$("mode").value);
+  current=a;tx=s.clean;
+  $("index").max=a.length-1;
+  const first=a.find(r=>r.active);
+  $("index").value=first?first.index:25;
+  const err=k=>Math.sqrt(a.slice(5).reduce((q,r)=>q+(r[k]-tx[r.index])**2,0)/(a.length-5));
+  $("demo").textContent="单条演示序列 · V0.3 RMSE "+err("v03").toFixed(3)+"　候选 RMSE "+err("v04").toFixed(3)+"　启用 "+a.filter(r=>r.active).length+" 次。";
+  $("err").textContent="";draw()
+ }catch(e){$("err").textContent=e.message+"。图中保留上次有效结果。"}
+}
+function draw(){
+ const i=+$("index").value,s=current[i],values=current.map(r=>r.reading),lo=Math.min(...values,...tx)-1,hi=Math.max(...values,...tx)+1;
+ const X=j=>52+792*j/(current.length-1),Y=x=>232-(x-lo)*213/(hi-lo);
+ let svg='<svg viewBox="0 0 870 267" role="img" aria-label="当前模拟序列与启用点">';
+ for(let j=0;j<=5;j++){
+  const v=lo+(hi-lo)*j/5,t=Math.round(j*(current.length-1)/5);
+  svg+='<text x="0" y="'+(Y(v)+4)+'">'+v.toFixed(1)+'</text><path d="M52 '+Y(v)+'H844" stroke="#dfe8eb"/><text x="'+(X(t)-9)+'" y="255">'+t+'</text>';
+ }
+ for(const [line,c] of [[values,"#c6d3d5"],[tx,"#153448"],[current.map(r=>r.v03),"#db7218"],[current.map(r=>r.v04),"#008573"]])
+ svg+='<polyline stroke="'+c+'" stroke-width="2" fill="none" points="'+line.map((v,j)=>X(j)+","+Y(v)).join(" ")+'"/>';
+ for(const r of current.filter(r=>r.active))svg+='<circle cx="'+X(r.index)+'" cy="'+Y(r.v04)+'" r="3" fill="#007468"/>';
+ $("graph").innerHTML=svg+'<path d="M'+X(i)+' 12V235" stroke="#163749" stroke-dasharray="3 3"/></svg>';
+ $("readout").textContent="第 "+i+" 点　观测 "+s.reading.toFixed(2)+"　真值 "+tx[i].toFixed(2)+"　V0.3 "+s.v03.toFixed(2)+"　候选 "+s.v04.toFixed(2)+(s.active?"　已启用":"　沿用 V0.3")
+}
+$("index").oninput=draw;$("next").onclick=()=>{serial++;refresh()};
+$("event").onclick=()=>{const t=current.find(r=>r.index>+$("index").value&&r.active)||current.find(r=>r.active);if(t){$("index").value=t.index;draw()}else $("err").textContent="本条序列没有触发点。"};
+$("scene").onchange=refresh;$("mode").onchange=refresh;$("apply").onclick=refresh;
+$("reset").onclick=()=>{serial=0;$("mode").value="confirm";$("formula").value=D.lock.chosen.formula;$("scene").value="step";refresh()};
+$("input").oninput=invalidate;$("formula").oninput=invalidate;
+$("upload").onchange=async e=>{invalidate();const f=e.target.files[0];if(!f)return;if(f.size>3000000){$("csvnote").textContent="文件过大";return}$("input").value=await f.text()};
+$("go").onclick=()=>{invalidate();try{const data=run(parseCSV($("input").value),$("formula").value,$("mode").value);
+ blobText=asCSV(data);$("download").disabled=false;$("output").value=asCSV(data.slice(0,50));$("csvnote").textContent="已计算 "+data.length+" 行，最多预览 50 行。active=1 表示启用候选。"}catch(e){$("csvnote").textContent=e.message}};
+$("download").onclick=()=>{if(!blobText)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([blobText],{type:"text/csv"}));a.download="Discovery04-output.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+refresh();
+</script></html>

@@ -1,0 +1,523 @@
+# Project X compiler. Tokenization, parsing and instruction selection run in PX.
+# The host supplies Unicode scalars with two empty sentinels and UTF-16 widths.
+let src = input("chars")
+let wide = input("wide")
+let i = 0
+let line = 1
+let col = 1
+let prev = 1
+let t: Any = null
+let pc = 0
+let level = 0
+let omit = 0
+let loopHead = -1
+let loopLevel = 0
+let exits = []
+let inFunction = false
+let functions = []
+let build = input("build")
+let names = []
+let locals = []
+let saved = []
+let inferred = "Any"
+let expected = "Any"
+let unit = build.units[0]
+let digits = "0123456789"
+let marks = " \t\n#\".,:;(){}[]+*%/!=<>-&|"
+let reserved = set(["if","else","while","for","in","let","fn","return","true","false","null","discover","where","minimize","maximize","break","continue"])
+let kinds = set(["Any","Int","Float","Bool","String","Array","Object","Set","Null"])
+
+fn bad(reason) {
+    assert(false, str(t.l) + ":" + str(t.c) + " " + reason)
+}
+fn digit(x) { return x != "" && x in digits }
+fn step() {
+    let s = src[i]
+    if s == "\n" { line = line + 1; col = 1 }
+    else { col = col + 1; if i in wide { col = col + 1 } }
+    i = i + 1
+    return s
+}
+fn scan() {
+    while true {
+        let a = src[i]
+        if a == "" { break }
+        if a in " \t\n" { step(); continue }
+        if a == "#" || (a == "/" && src[i+1] == "/") {
+            while src[i] != "" && src[i] != "\n" { step() }
+            continue
+        }
+        break
+    }
+    let row = line
+    let column = col
+    let start = i
+    let ch = src[i]
+    let word = ""
+    let tag = "symbol"
+    if ch == "" { tag = "end" }
+    else if ch == "\"" {
+        tag = "String"
+        word = step()
+        while src[i] != "\"" {
+            assert(src[i] != "" && src[i] != "\n", "unterminated string at " + str(row))
+            if src[i] == "\\" { word = word + step(); assert(src[i] != "") }
+            word = word + step()
+        }
+        word = word + step()
+    } else if digit(ch) {
+        tag = "Int"
+        while digit(src[i]) { word = word + step() }
+        if src[i] == "." && digit(src[i+1]) {
+            tag = "Float"
+            word = word + step()
+            while digit(src[i]) { word = word + step() }
+        }
+        if src[i] == "E" || src[i] == "e" {
+            tag = "Float"
+            word = word + step()
+            if src[i] == "+" || src[i] == "-" { word = word + step() }
+            assert(digit(src[i]), "bad exponent")
+            while digit(src[i]) { word = word + step() }
+        }
+    } else if ch in marks {
+        word = step()
+        if (word + src[i]) in ["==","!=","<=",">=","&&","||","->"] { word = word + step() }
+    } else {
+        tag = "id"
+        while src[i] != "" && !(src[i] in marks) { word = word + step() }
+    }
+    return {v:word,k:tag,l:row,c:column,pos:start}
+}
+fn pop() {
+    let old = t
+    if old.k == "end" { bad("unexpected end") }
+    prev = old.l
+    t = scan()
+    return old
+}
+fn eat(word) {
+    if t.v != word { return false }
+    pop()
+    return true
+}
+fn need(word) {
+    if !eat(word) { bad("expected " + word) }
+}
+fn identifier() {
+    if t.k != "id" || t.v in reserved { bad("expected identifier") }
+    return pop().v
+}
+fn annotation() {
+    if !(t.v in kinds) { bad("unknown type") }
+    return pop().v
+}
+
+# Instructions contain the original source coordinates. Address zero is valid.
+fn emit(at, op, arg) {
+    if omit > 0 { return -1 }
+    print(op, at.l, at.c, arg)
+    pc = pc + 1
+    return pc - 1
+}
+fn patch(j) {
+    if j >= 0 { print("patch", j, pc) }
+}
+fn enter(at) {
+    emit(at,"ENTER",null)
+    level = level + 1
+    saved = push(saved,len(locals))
+}
+fn leave(at) {
+    level = level - 1
+    locals = first(locals,saved[level])
+    saved = first(saved,level)
+    emit(at,"LEAVE",null)
+}
+fn first(a,n) {
+    if n == len(a) { return a }
+    let out = []
+    for j in range(n) { out = push(out,a[j]) }
+    return out
+}
+fn check(at,want,got) {
+    if omit == 0 && want != "Any" && got != "Any" && want != got {
+        errorAt(at,"需要 " + want + "，实际为 " + got)
+    }
+}
+fn errorAt(at,msg) { assert(false,str(at.l) + ":" + str(at.c) + " " + msg) }
+fn numeric(at,k) {
+    if omit == 0 && !(k in ["Int","Float","Any"]) { errorAt(at,"需要 Int 或 Float，实际为 " + k) }
+}
+fn findVar(at,declare) {
+    for j in range(len(locals)-1,-1,-1) {
+        let b = locals[j]
+        if declare && b[2] != level { break }
+        if b[0] == at.v {
+            if declare { errorAt(at,"重复声明 " + at.v) }
+            return b[1]
+        }
+    }
+    if !declare && omit == 0 { errorAt(at,"未声明变量 " + at.v) }
+    return "Any"
+}
+fn define(at,k) {
+    findVar(at,true)
+    locals = push(locals,[at.v,k,level])
+}
+fn signature(name) {
+    for f in names { if f.name == name { return f } }
+    return null
+}
+fn whereUnit(row) {
+    for u in build.units { if row <= u.last { return u } }
+    bad("missing module")
+}
+fn invoke(at,name) {
+    let f = signature(name)
+    let n = 0
+    while t.v != ")" {
+        expression(1)
+        if f != null && n < len(f.params) { check(at,f.params[n][1],inferred) }
+        n = n + 1
+        if !eat(",") { break }
+    }
+    need(")")
+    inferred = "Any"
+    if omit > 0 { return }
+    if f != null {
+        if n != len(f.params) { errorAt(at,name + " 参数数量错误") }
+        inferred = f.result
+    } else {
+        if !(name in build.builtins) { errorAt(at,"未知函数 " + name) }
+        let b = build.builtins[name]
+        if n < b[0] || n > b[1] { errorAt(at,name + " 参数数量错误") }
+        inferred = b[2]
+    }
+    emit(at,"CALL",[name,n])
+}
+fn binding(op) {
+    if op == "||" { return 1 }
+    if op == "&&" { return 2 }
+    if op == "==" || op == "!=" { return 3 }
+    if op in ["<",">","<=",">=","in"] { return 4 }
+    if op == "+" || op == "-" { return 5 }
+    if op in ["*","/","%"] { return 6 }
+    return 0
+}
+fn arguments(end) {
+    let n = 0
+    while t.v != end {
+        expression(1)
+        n = n + 1
+        if !eat(",") { break }
+    }
+    need(end)
+    return n
+}
+fn expression(bp) {
+    let a = pop()
+    let v = a.v
+    inferred = "Any"
+    if v == "(" { a = expression(1); need(")") }
+    else if v == "[" { emit(a,"ARRAY",arguments("]")); inferred = "Array" }
+    else if v == "{" {
+        let fields = []
+        while t.v != "}" {
+            fields = push(fields,identifier())
+            need(":")
+            expression(1)
+            if !eat(",") { break }
+        }
+        need("}")
+        emit(a,"RECORD",fields); inferred = "Object"
+    } else if v == "!" || v == "-" {
+        expression(7)
+        if v == "!" { check(a,"Bool",inferred); emit(a,"NOT",null) } else { numeric(a,inferred); emit(a,"NEG",null) }
+    } else if a.k in ["Int","Float","String"] {
+        inferred = a.k; emit(a,"CONST",[a.k,v])
+    } else if v == "null" { inferred = "Null"; emit(a,"CONST",["Null",null]) }
+    else if v == "true" || v == "false" { inferred = "Bool"; emit(a,"CONST",["Bool",v=="true"]) }
+    else if a.k == "id" && !(v in reserved) {
+        if eat("(") {
+            let name = unit.prefix + v
+            if signature(name) == null { name = v }
+            if unit.prefix != "" && name == v && !(v in build.builtins) { errorAt(a,"未声明模块函数 " + v) }
+            if unit.prefix != "" && v == "input" {
+                if t.k != "String" { bad("输入须为资源常量") }
+                print("request",t.v)
+                let start = i
+                let row = line
+                let column = col
+                let closer = scan()
+                if closer.v != ")" { bad("资源名称必须是单个常量") }
+                i = start
+                line = row
+                col = column
+            }
+            invoke(a,name)
+        } else if t.v == "." && v in unit.imports {
+            a = pop()
+            let k = identifier()
+            let target = unit.imports[v]
+            if !(k in target.exports) { errorAt(a,"未公开函数 " + k) }
+            need("(")
+            invoke(a,target.prefix + k)
+        } else { inferred = findVar(a,false); emit(a,"LOAD",v) }
+    } else { bad("expected expression") }
+    while true {
+        let op = t
+        if eat(".") { check(op,"Object",inferred); inferred = "Any"; emit(op,"FIELD",identifier()); a = op; continue }
+        if eat("[") { expression(1); need("]"); emit(op,"INDEX",null); inferred = "Any"; a = op; continue }
+        let left = inferred
+        let power = binding(op.v)
+        if power < bp { break }
+        pop()
+        if (a.v == "false" && op.v == "&&") || (a.v == "true" && op.v == "||") {
+            omit = omit + 1
+            expression(power + 1)
+            omit = omit - 1; inferred = "Bool"
+        } else if op.v == "&&" || op.v == "||" {
+            check(op,"Bool",left); emit(op,"DUP",null)
+            let branch = "JFALSE"
+            if op.v == "||" { branch = "JTRUE" }
+            let jump = emit(op,branch,null)
+            emit(op,"POP",null)
+            expression(power + 1)
+            check(op,"Bool",inferred); inferred = "Bool"; emit(op,"BOOL",null)
+            patch(jump)
+        } else {
+            expression(power + 1)
+            emit(op,"BIN",op.v)
+            if power <= 4 { inferred = "Bool" }
+            else if op.v == "+" && (left == "Any" || inferred == "Any") { inferred = "Any" }
+            else if op.v == "+" && left == inferred && left in ["String","Array"] { inferred = left }
+            else {
+                numeric(op,left)
+                numeric(op,inferred)
+                if op.v == "/" || left == "Float" || inferred == "Float" { inferred = "Float" }
+                else if left == "Any" { inferred = "Any" }
+            }
+        }
+        a = op
+    }
+    return a
+}
+fn block() {
+    need("{")
+    while !eat("}") { statement() }
+}
+fn conditional(at) {
+    let test = expression(1)
+    check(test,"Bool",inferred)
+    let jump = emit(test,"JFALSE",null)
+    enter(at)
+    block()
+    leave(at)
+    let end = emit(at,"JMP",null)
+    patch(jump)
+    if eat("else") {
+        if t.v == "if" { enter(at); conditional(pop()); leave(at) }
+        else {
+            need("{")
+            if !eat("}") {
+                enter(at)
+                while !eat("}") { statement() }
+                leave(at)
+            }
+        }
+    }
+    patch(end)
+}
+fn repeatBlock(at) {
+    let saveHead = loopHead
+    let saveLevel = loopLevel
+    let saveExits = exits
+    exits = []
+    let item = ""
+    let it = t
+    if at.v == "for" {
+        item = identifier()
+        need("in")
+        expression(1)
+        emit(at,"ITER",null)
+    }
+    loopLevel = level
+    loopHead = pc
+    let end = -1
+    if item == "" { let test = expression(1); check(test,"Bool",inferred); end = emit(test,"JFALSE",null) }
+    else { end = emit(at,"NEXT",null) }
+    enter(at)
+    if item != "" { define(it,"Any"); emit(at,"BIND",[item,"Any"]) }
+    block()
+    leave(at)
+    emit(at,"JMP",loopHead)
+    patch(end)
+    for j in exits { patch(j) }
+    if item != "" { emit(at,"CLOSE",null) }
+    loopHead = saveHead
+    loopLevel = saveLevel
+    exits = saveExits
+}
+fn search(at) {
+    let dest = t
+    let name = identifier()
+    need("for")
+    let it = t
+    let item = identifier()
+    need("in")
+    expression(1)
+    let query = emit(at,"SEARCH",null)
+    let head = pc
+    let end = emit(at,"NEXT",null)
+    enter(at)
+    define(it,"Any")
+    emit(at,"BIND",[item,"Any"])
+    let skip = -1
+    if eat("where") { let w = expression(1); check(w,"Bool",inferred); skip = emit(w,"JFALSE",null) }
+    if t.v != "maximize" && t.v != "minimize" { bad("expected search goal") }
+    print("patch",query,[name,pop().v])
+    let score = expression(1)
+    numeric(score,inferred); emit(score,"SCORE",null)
+    patch(skip)
+    leave(at)
+    emit(at,"JMP",head)
+    patch(end)
+    define(dest,"Object"); emit(at,"FINISH",null)
+}
+fn statement() {
+    let a = t
+    if eat("if") { conditional(a); return }
+    if eat("while") || eat("for") { repeatBlock(a); return }
+    if eat("let") {
+        let dest = t
+        let name = identifier()
+        let spec: Any = null
+        if eat(":") { spec = annotation() }
+        need("=")
+        expression(1)
+        if spec != null { check(a,spec,inferred); define(dest,spec) }
+        else { define(dest,inferred) }
+        emit(a,"BIND",[name,spec])
+    } else if eat("discover") { search(a) }
+    else if eat("return") {
+        if !inFunction { bad("return outside function") }
+        if t.v == "}" || t.v == ";" || t.l > a.l { inferred = "Null"; emit(a,"CONST",["Null",null]) }
+        else { expression(1) }
+        check(a,expected,inferred); emit(a,"RETURN",null)
+    } else if eat("break") || eat("continue") {
+        if loopHead < 0 { bad("loop control outside loop") }
+        for k in range(loopLevel,level) { emit(a,"LEAVE",null) }
+        if a.v == "continue" { emit(a,"JMP",loopHead) }
+        else { exits = push(exits,emit(a,"JMP",null)) }
+    } else {
+        let assign = false
+        if a.k == "id" && !(a.v in reserved) {
+            let start = i
+            let row = line
+            let column = col
+            let peek = scan()
+            assign = peek.v == "="
+            i = start
+            line = row
+            col = column
+        }
+        if assign {
+            let name = identifier()
+            need("=")
+            expression(1)
+            check(a,findVar(a,false),inferred); emit(a,"STORE",name)
+        } else { expression(1); emit(a,"POP",null) }
+    }
+    if !eat(";") && t.k != "end" && t.v != "}" && prev == t.l { bad("missing separator") }
+}
+fn readHeader() {
+    let at = pop()
+    let prefix = whereUnit(at.l).prefix
+    let name = identifier()
+    if name in build.builtins || signature(prefix+name) != null { errorAt(at,"重复函数名 " + name) }
+    if prefix != "" && len(name)>=5 && name[0]=="_" && name[1]=="_" && name[2]=="p" && name[3]=="x" && name[4]=="m" { bad("reserved") }
+    need("(")
+    let params = []
+    while t.v != ")" {
+        let p = identifier()
+        let k = "Any"
+        if eat(":") { k = annotation() }
+        params = push(params,[p,k])
+        if !eat(",") { break }
+    }
+    need(")")
+    let result = "Any"
+    if eat("->") { result = annotation() }
+    names = push(names,{name:prefix+name,params:params,result:result})
+}
+fn compileFunction(start) {
+    i = start.pos
+    line = start.l
+    col = start.c
+    t = scan()
+    let a = pop()
+    let name = identifier()
+    need("(")
+    let params = []
+    while t.v != ")" {
+        let p = identifier()
+        let spec = "Any"
+        if eat(":") { spec = annotation() }
+        params = push(params,[p,spec])
+        if !eat(",") { break }
+    }
+    need(")")
+    let result = "Any"
+    if eat("->") { result = annotation() }
+    unit = whereUnit(a.l)
+    print("function",unit.prefix+name,params,result,a.l,a.c)
+    let globals = locals
+    if !unit.entry { locals = [] }
+    level = 1
+    saved = [0]
+    for p in params { define({v:p[0],l:a.l,c:a.c},p[1]) }
+    expected = result
+    inFunction = true
+    block()
+    inFunction = false
+    locals = globals
+    level = 0
+    saved = []
+    emit(a,"CONST",["Null",null])
+    emit(a,"RETURN",null)
+}
+
+# Main code comes first in PXB1. Save function offsets, then compile in source order.
+t = scan()
+while t.k != "end" {
+    if t.v == "fn" { readHeader() }
+    else { pop() }
+}
+for u in build.units {
+    for name in u.exports { if signature(u.prefix+name) == null { bad("导出函数不存在 " + name) } }
+}
+i = 0
+line = 1
+col = 1
+t = scan()
+print("function","@main",[],"Null",1,1)
+while t.k != "end" {
+    if t.v == "fn" {
+        functions = push(functions,t)
+        while t.v != "{" { pop() }
+        pop()
+        let nesting = 1
+        while nesting > 0 {
+            let raw = pop().v
+            if raw == "{" { nesting = nesting + 1 }
+            if raw == "}" { nesting = nesting - 1 }
+        }
+    } else {
+        unit = whereUnit(t.l)
+        if !unit.entry { bad("库只允许声明函数") }
+        statement()
+    }
+}
+emit({l:1,c:1},"HALT",null)
+for f in functions { compileFunction(f) }

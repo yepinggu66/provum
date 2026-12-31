@@ -1,0 +1,30 @@
+{
+  "format": "PXLOCK1",
+  "manifest": "3114c5415c76873ac052f75f422d7973c5cf1e8a4dcc39da9fdf6444aba4c8ec",
+  "files": [
+    {
+      "id": "app",
+      "version": "1.0.0",
+      "file": "main.px",
+      "sha256": "e88427dec815565c6d3207848cbc57d59f32472e994c924e60af9cbc2cbbabe2"
+    },
+    {
+      "id": "planning",
+      "version": "1.1.0",
+      "file": "lib/planning.px",
+      "sha256": "63494a37907ab870067646e691dae22d39911276f6b201a992ddd2f5730e0a6c"
+    },
+    {
+      "id": "billing",
+      "version": "2.0.0",
+      "file": "lib/billing.px",
+      "sha256": "8a1ea8354eff9fc51009505d0a526d957f0e16aa5e3485f37e92e3f3d73fac81"
+    },
+    {
+      "id": "shared",
+      "version": "1.0.0",
+      "file": "lib/shared.px",
+      "sha256": "74a515f736415aee87894412d873ced54dd305bbcc2dcd118586b52881d0a9d2"
+    }
+  ]
+}

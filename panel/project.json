@@ -1,0 +1,49 @@
+{
+  "name": "Signal",
+  "version": "1.4.0",
+  "entry": "main",
+  "requests": [
+    "file.series",
+    "file.summary",
+    "file.mode"
+  ],
+  "modules": {
+    "main": {
+      "file": "main.px",
+      "version": "1.0.0",
+      "exports": [],
+      "imports": {
+        "ui": {
+          "module": "ui",
+          "version": "1.0.0"
+        },
+        "series": {
+          "module": "series",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "ui": {
+      "file": "lib/ui.px",
+      "version": "1.0.0",
+      "exports": [
+        "window",
+        "card",
+        "chart",
+        "controls"
+      ],
+      "imports": {}
+    },
+    "series": {
+      "file": "lib/series.px",
+      "version": "1.0.0",
+      "exports": [
+        "span",
+        "rms",
+        "meanAbsoluteChange",
+        "mad"
+      ],
+      "imports": {}
+    }
+  }
+}

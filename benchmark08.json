@@ -1,0 +1,60 @@
+{
+  "node": "v24.15.0",
+  "platform": "win32",
+  "arch": "x64",
+  "method": "Simulated records, in-process. Includes validation, sorting, projection, PXVM, comparison and summary. Excludes startup, disk, SQLite, worker and UI. Two warmups, seven measured runs.",
+  "workloads": [
+    {
+      "count": 500,
+      "ms": [
+        5.065,
+        5.576,
+        5.171,
+        4.1,
+        4.898,
+        4.87,
+        3.544
+      ],
+      "medianMs": 4.898,
+      "summary": {
+        "total": 500,
+        "same": 209,
+        "looser": 42,
+        "stricter": 42,
+        "review": 124,
+        "unrated": 0,
+        "skipped": 83,
+        "calls": 417,
+        "comparable": 293,
+        "agreement": 71.33,
+        "coverage": 70.26
+      }
+    },
+    {
+      "count": 10000,
+      "ms": [
+        58.788,
+        50.728,
+        48.772,
+        49.583,
+        58.146,
+        74.696,
+        65.747
+      ],
+      "medianMs": 58.146,
+      "summary": {
+        "total": 10000,
+        "same": 4168,
+        "looser": 833,
+        "stricter": 833,
+        "review": 2500,
+        "unrated": 0,
+        "skipped": 1666,
+        "calls": 8334,
+        "comparable": 5834,
+        "agreement": 71.44,
+        "coverage": 70
+      }
+    }
+  ]
+}

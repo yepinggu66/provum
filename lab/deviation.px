@@ -1,0 +1,8 @@
+# 演示数据：标称值为 100，偏差超过 5% 时返回 true
+fn deviation(x: Float, target: Float) -> Float {
+    return abs(x - target) / target
+}
+
+fn kernel(x: Float) -> Bool {
+    return deviation(x, 100.0) > 0.05
+}

@@ -1,0 +1,243 @@
+# Project X • direct Wasm 1.0 backend. The host supplies checked prefix trees.
+# Item = [operation, line, operand, detail]. Numbers arrive as IEEE-754 bytes.
+let defs = input("functions")
+let ops = []
+let pos = 0
+let code = []
+let locals = []
+let slots = []
+let expected = ""
+let row = 1
+fn require(ok,msg) { assert(ok,"Wasm L"+str(row)+" "+msg) }
+fn scalar(k) { return k in ["Int","Float","Bool"] }
+fn number(k) { require(k=="Int" || k=="Float","需要数值") }
+fn same(a,b) { require(a==b,"需要 "+a+"，得到 "+b) }
+fn wasmType(k) {
+    require(scalar(k),"请显式使用 Int、Float 或 Bool")
+    if k=="Bool" { return 127 }
+    return 124
+}
+fn leb(n:Int)->Array {
+    let data = []
+    while n>=128 {
+        data = push(data,128+n%128)
+        n = int(n/128)
+    }
+    return push(data,n)
+}
+fn vec(data) { return leb(len(data))+data }
+fn section(id,data) { return [id]+vec(data) }
+fn emit(data) { code = code+data }
+fn take() {
+    let t = ops[pos]
+    pos = pos+1
+    row = t[1]
+    return t
+}
+fn lookup(name) {
+    for j in range(len(locals)-1,-1,-1) {
+        if locals[j][0]==name { return locals[j] }
+    }
+    require(false,"未绑定 "+name)
+    return []
+}
+fn bind(name,k) {
+    let id = len(slots)
+    slots = push(slots,wasmType(k))
+    locals = push(locals,[name,k,id])
+    return id
+}
+fn signature(f) {
+    let args = []
+    for p in f.params { args = push(args,wasmType(p[1])) }
+    return [96]+vec(args)+[1,wasmType(f.result)]
+}
+fn checked(k) {
+    if k=="Int" { emit([16,0]) } else { emit([16,1]) }
+    return k
+}
+fn call(t) {
+    let name = t[2]
+    for j in range(len(defs)) {
+        let f = defs[j]
+        if f.name==name {
+            require(len(f.params)==t[3],"参数数量错误")
+            for p in f.params { same(p[1],expr()) }
+            emit([16]+leb(j+3))
+            return f.result
+        }
+    }
+    require(name in ["abs","sqrt","float","int"] && t[3]==1,"不支持调用 "+name)
+    let k = expr()
+    number(k)
+    if name=="abs" { emit([153]); return k }
+    if name=="sqrt" { emit([159]); return checked("Float") }
+    if name=="int" { emit([157]); return checked("Int") }
+    return "Float"
+}
+fn binary(op) {
+    let a = expr()
+    if op=="&&" || op=="||" {
+        same("Bool",a)
+        emit([4,127])
+        if op=="||" { emit([65,1,5]) }
+        same("Bool",expr())
+        if op=="&&" { emit([5,65,0]) }
+        emit([11])
+        return "Bool"
+    }
+    if op=="%" {
+        same("Int",a)
+        emit([176])
+        same("Int",expr())
+        emit([176,129,185])
+        return "Int"
+    }
+    let b = expr()
+    if a=="Bool" || b=="Bool" {
+        same(a,b)
+        require(op in ["==","!="],"布尔运算无效")
+        if op=="==" { emit([70]) } else { emit([71]) }
+        return "Bool"
+    }
+    number(a)
+    number(b)
+    let cmp = ["==","!=","<",">","<=",">="]
+    for j in range(len(cmp)) {
+        if op==cmp[j] { emit([97+j]); return "Bool" }
+    }
+    let arith = ["+","-","*","/"]
+    for j in range(len(arith)) {
+        if op==arith[j] {
+            emit([160+j])
+            if a=="Float" || b=="Float" || op=="/" { return checked("Float") }
+            return checked("Int")
+        }
+    }
+    require(false,"不支持 "+op)
+    return ""
+}
+fn expr() {
+    let t = take()
+    let tag = t[0]
+    if tag=="literal" {
+        if t[2]=="Bool" {
+            if t[3] { emit([65,1]) } else { emit([65,0]) }
+        } else {
+            number(t[2])
+            emit([68]+t[3])
+        }
+        return t[2]
+    }
+    if tag=="name" {
+        let item = lookup(t[2])
+        emit([32]+leb(item[2]))
+        return item[1]
+    }
+    if tag=="call" { return call(t) }
+    if tag=="unary" {
+        let k = expr()
+        if t[2]=="!" { same("Bool",k); emit([69]) }
+        else { number(k); emit([154]); if k=="Int" { checked(k) } }
+        return k
+    }
+    if tag=="binary" { return binary(t[2]) }
+    require(false,"不支持表达式 "+tag)
+    return ""
+}
+fn block(loopDepth) {
+    let saved = locals
+    let done = false
+    while true {
+        let t = take()
+        let tag = t[0]
+        if tag=="end" { locals=saved; return done }
+        if tag=="if" {
+            same("Bool",expr())
+            emit([4,64])
+            let yes = block(loopDepth+1)
+            emit([5])
+            let no = block(loopDepth+1)
+            emit([11])
+            if yes && no { done=true }
+        } else if tag=="while" {
+            emit([2,64,3,64,16,2])
+            same("Bool",expr())
+            emit([69,13,1])
+            block(0)
+            emit([12,0,11,11])
+        } else if tag=="continue" || tag=="break" {
+            require(loopDepth>=0,"不在循环内")
+            let depth = loopDepth
+            if tag=="break" { depth=depth+1 }
+            emit([12]+leb(depth))
+        } else if tag=="return" {
+            same(expected,expr())
+            emit([35,1,65,1,107,36,1,15])
+            done=true
+        } else if tag=="assign" {
+            let item = lookup(t[2])
+            same(item[1],expr())
+            emit([33]+leb(item[2]))
+        } else if tag=="let" {
+            let k = expr()
+            if t[3]!="" { same(t[3],k) }
+            let id = bind(t[2],k)
+            emit([33]+leb(id))
+        } else if tag=="expr" {
+            expr()
+            emit([26])
+        } else { require(false,"不支持语句 "+tag) }
+    }
+}
+fn compile(f) {
+    ops=f.ops
+    pos=0
+    slots=[]
+    locals=[]
+    expected=f.result
+    for p in f.params { bind(p[0],p[1]) }
+    # tick, trap at depth 100, increment global call depth
+    code=[16,2,35,1,65,228,0,79,4,64,0,11,35,1,65,1,106,36,1]
+    let complete=block(-1000)
+    require(complete,"函数 "+f.name+" 需要在所有分支返回")
+    require(pos==len(ops),"函数长度错误")
+    let decl=leb(len(slots)-len(f.params))
+    for i in range(len(f.params),len(slots)) { decl=decl+[1,slots[i]] }
+    return vec(decl+code+[0,11])
+}
+
+# Signatures and internal helpers. f64 represents both numeric types.
+let count=len(defs)+4
+let types=leb(count)+[96,1,124,1,124,96,1,124,1,124,96,0,0]
+let funcs=leb(count)
+for id in range(count) { funcs=funcs+leb(id) }
+# checked Int: |x| <= 2^53-1 and trunc(x)==x, normalize signed zero
+let integer=[0,32,0,153,68,255,255,255,255,255,255,63,67,101,32,0,157,32,0,97,113,69,4,64,0,11,32,0,68,0,0,0,0,0,0,0,0,160,11]
+# checked Float: abs(x) < infinity rejects NaN and either infinity
+let finite=[0,32,0,153,68,0,0,0,0,0,0,240,127,99,69,4,64,0,11,32,0,11]
+let tick=[0,35,0,69,4,64,0,11,35,0,65,1,107,36,0,11]
+let bodies=leb(count)+vec(integer)+vec(finite)+vec(tick)
+let entry=-1
+for j in range(len(defs)) {
+    let f=defs[j]
+    row=f.line
+    types=types+signature(f)
+    if f.name=="kernel" { entry=j }
+    bodies=bodies+compile(f)
+}
+require(entry>=0,"缺少 kernel 函数")
+let k=defs[entry]
+require(len(k.params)==1,"kernel 需要一个参数")
+number(k.params[0][1])
+types=types+signature(k)
+# Wrapper resets both counters on every invocation, even after a previous trap.
+let guard=0
+if k.params[0][1]=="Float" { guard=1 }
+let wrapper=[0,65,160,141,6,36,0,65,0,36,1,32,0,16,guard,16]+leb(entry+3)+[11]
+bodies=bodies+vec(wrapper)
+let globals=[2,127,1,65,0,11,127,1,65,0,11]
+let exports=[1,6,107,101,114,110,101,108,0]+leb(count-1)
+let header=[0,97,115,109,1,0,0,0]
+print(header+section(1,types)+section(3,funcs)+section(6,globals)+section(7,exports)+section(10,bodies))
+

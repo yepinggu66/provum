@@ -1,0 +1,7 @@
+let job = input("file.batch")
+let device = input("device.system")
+discover choice for n in range(1,job.maxLines + 1)
+    where bill.total(n) <= job.budget
+    maximize plan.total(n)
+print("线路",choice.value,"产量",choice.score,"成本",bill.total(choice.value))
+print("平台",device.platform,device.arch)

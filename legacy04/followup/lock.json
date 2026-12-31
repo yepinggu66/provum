@@ -1,0 +1,11 @@
+{
+  "chosen": {
+    "jump": 11,
+    "agree": 6,
+    "formula": "avg(x,b)"
+  },
+  "seed": 491927,
+  "limit": 0.01,
+  "count": 1645,
+  "shortlist": 20
+}

@@ -1,0 +1,8 @@
+{
+ "name":"Measure","version":"1.0.0","entry":"main","requests":[],
+ "modules":{
+  "main":{"file":"main.px","version":"1.0.0","exports":[],"imports":{"stats":{"module":"statistics","version":"1.0.0"},"math":{"module":"numeric","version":"1.0.0"}}},
+  "statistics":{"file":"lib/statistics.px","version":"1.0.0","exports":["median","variance","stdev"],"imports":{}},
+  "numeric":{"file":"lib/numeric.px","version":"1.0.0","exports":["clamp","lerp"],"imports":{}}
+ }
+}

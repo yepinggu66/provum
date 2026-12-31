@@ -1,0 +1,23 @@
+let data = input("sentry")
+let blocked = 0
+let redacted = 0
+let urgent = 0
+let slow = 0
+let unknown = 0
+for e in data.events {
+    if e.action == "BLOCK" { blocked = blocked + 1 }
+    else if e.action == "REDACT" { redacted = redacted + 1 }
+    else if e.action != "ALLOW" { unknown = unknown + 1 }
+    if e.latency_ms >= data.threshold { slow = slow + 1 }
+}
+for p in data.pending {
+    if priority(p.severity) >= 3 { urgent = urgent + 1 }
+}
+let status = advise(data.chain_valid, urgent, blocked, len(data.pending))
+if status == "QUIET" && (unknown > 0 || slow > 0) { status = "INSPECT" }
+print(status, len(data.events), blocked, redacted, len(data.pending), urgent, slow, unknown)
+for level in range(4,0,-1) {
+    for i in range(len(data.pending)) {
+        if priority(data.pending[i].severity) == level { print(i) }
+    }
+}

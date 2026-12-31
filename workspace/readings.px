@@ -1,0 +1,11 @@
+# pxvm run workspace/readings.px --csv workspace/readings.csv
+# SQLite 与 CSV 由宿主转换为名为 table 的行数组。
+fn values(rows: Array) -> Array {
+    let out = []
+    for row in rows {
+        out = push(out, row.value)
+    }
+    return out
+}
+let data = values(input("table"))
+print(len(data), sum(data))

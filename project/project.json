@@ -1,0 +1,10 @@
+{
+  "name":"Workshop", "version":"1.0.0", "entry":"app",
+  "requests":["file.batch","device.system"],
+  "modules":{
+    "app":{"file":"main.px","version":"1.0.0","exports":[],"imports":{"plan":{"module":"planning","version":"1.1.0"},"bill":{"module":"billing","version":"2.0.0"}}},
+    "planning":{"file":"lib/planning.px","version":"1.1.0","exports":["total"],"imports":{"unit":{"module":"shared","version":"1.0.0"}}},
+    "billing":{"file":"lib/billing.px","version":"2.0.0","exports":["total"],"imports":{"unit":{"module":"shared","version":"1.0.0"}}},
+    "shared":{"file":"lib/shared.px","version":"1.0.0","exports":["positive"],"imports":{}}
+  }
+}

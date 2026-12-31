@@ -1,0 +1,3 @@
+let 数据 = input("net.api")
+print("响应类型", type(数据))
+if type(数据) == "Object" { print("字段", keys(数据)) }

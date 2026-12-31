@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project X　/　Studio 1.6</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f3;color:#122f40;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1460px;margin:auto;padding:18px}header,.actions,.tools,.status,.tabs,.titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding:3px 0 16px}.logo{display:inline-grid;place-items:center;width:41px;height:41px;background:#0a514c;border-radius:12px;color:#95f0c4;font:700 24px monospace}
+h1{font-size:21px;letter-spacing:-.4px;margin:0}small,.hint{font-size:13px;color:#526875}button,select,.open{font:inherit;font-size:14px;color:inherit;padding:8px 14px;background:white;border-radius:9px;border:1px solid #d3dfe2;cursor:pointer}button:hover,select:hover,.open:hover{border-color:#00826d}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e8a352}button:disabled{opacity:.5}
+.tools{justify-content:space-between;background:#fff;border-radius:16px 16px 0 0;border-bottom:1px solid #dbe3e7;padding:14px}.run{background:#00745f;color:white;border-color:#00745f;font-weight:600;padding-inline:23px}.run:hover{background:#07594f}
+#hint{margin:0 0 12px;color:#435e6b}section{border:1px solid #d5e1e3;border-radius:16px;background:white;overflow:hidden}
+.workspace{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);min-height:440px;height:60vh}
+.editor,.result{display:flex;flex-direction:column;min-width:0;min-height:0}.editor{background:#102a38;color:#e1eff5}.titlebar{height:49px;padding:0 18px;background:#183a4b;color:#acdbde;font:14px monospace;justify-content:space-between}
+#pos{font-family:system-ui;font-size:12px}#file{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.typing{display:flex;min-height:0;flex:1}
+textarea,pre{font:15px/1.7 Consolas,"Cascadia Mono",monospace;tab-size:4;white-space:pre;margin:0;letter-spacing:0}
+textarea{color:#e0f2f2;caret-color:#89f3c7;background:transparent;outline:0;border:0;resize:none;flex:1;min-width:0;padding:18px 16px 50px 13px}
+#lines{color:#7197a8;min-width:42px;text-align:right;overflow:hidden;padding:18px 10px 50px 4px;border-right:1px solid #254351;user-select:none}
+.tabs{gap:5px;padding:7px 12px;border-bottom:1px solid #ebeff2;min-height:49px}.tabs button{border:none;font-size:13px;padding:6px 10px;color:#58717d}.tabs .active{background:#def3ed;color:#005e4b;font-weight:bold}
+#out{padding:18px;overflow:auto;flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+#out.error{color:#9e3a1e;background:#fff9f5}.status{justify-content:space-between;color:#496571;font-size:13px;padding:12px 16px;border-top:1px solid #e1eaec}#state{font-weight:bold;color:#00745f}
+details{padding:15px 20px;background:#fff;border-radius:14px;margin-top:14px}summary{cursor:pointer;font-weight:bold}.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;font-size:14px}.help p{margin:12px 0 2px}.help code{padding:2px 5px;background:#edf4f4;border-radius:4px;overflow-wrap:anywhere}footer{font-size:13px;color:#536c79;margin:14px 2px}
+@media(max-width:840px){main{padding:9px}.workspace{display:block;height:auto}.editor{height:52vh;min-height:360px}.result{height:300px}.help{grid-template-columns:1fr}.actions{gap:6px}button,select,.open{font-size:13px;padding:7px 10px}.tools{padding:10px}textarea,pre{font-size:14px}.tabs{padding:5px;gap:0px}.tabs button{padding:6px 8px}#lines{min-width:30px}}
+#suggest{padding:4px 10px;background:#20495c;color:#b8f6db;border:1px solid #407283;font:13px sans-serif}
+#file{max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suggestions{padding:6px 10px;background:#123445;font:14px monospace;max-height:88px;overflow:auto}
+#suggestions button{padding:4px 8px;margin:2px;border:1px solid #427080;color:#c6fce4;background:#20495c}
+#suggestions button:hover,#suggestions button:focus{color:#102a38;background:#9fe4ca}
+.wasmbar{padding:10px 16px;background:#f2f9f7;border-bottom:1px solid #d9e9e5;font-size:13px}
+.wasmbar label{font:600 13px Consolas,monospace;color:#0d6159}
+.wasmbar input{border:1px solid #c4d8d3;font:14px Consolas,monospace;padding:8px 10px;min-width:0;width:230px;max-width:100%;border-radius:7px;color:#153f44}
+.wasmbar button{font-size:13px;padding:7px 12px;color:#0d6159}
+#wasmTest{background:#0d6159;color:white}
+</style></head><body><main>
+<header><div class="actions"><span class="logo">X</span><h1>Project X Studio</h1><small>1.6.0　/　离线版</small></div>
+<div class="actions"><button id="open">打开 .px / .pxb</button><input type="file" accept=".px,.pxb,.txt" hidden id="upload"><button id="save">保存源码</button><button id="compile" class="run">编译 .pxb</button></div></header>
+<p id="hint"></p>
+<section><div class="tools"><div class="actions"><label for="examples">示例</label><select id="examples"></select><button id="restore">还原</button></div>
+<div class="actions"><select id="engine" aria-label="执行方式"><option value="vm">PXVM 虚拟机</option><option value="ast">树解释器</option></select><button id="check">静态检查</button><button id="compare">对照运行</button><button id="stop" disabled>停止</button><button class="run" id="run">▶　运行</button></div></div>
+<div class="actions wasmbar">
+<label for="wasmValues">WebAssembly　·　kernel(x)</label>
+<input id="wasmValues" type="text" maxlength="800" value="-10, 0, 10" aria-label="Wasm 测试输入" spellcheck="false">
+<button id="wasmTest">验证 Wasm</button><button id="wasmSave">导出 .wasm</button>
+<button id="appSave" title="只包含编译后的模块与内置示例输入">导出离线应用</button>
+<small>从 Wasm 示例开始</small>
+</div>
+<div class="workspace"><div class="editor"><div class="titlebar"><span id="file"></span><button id="suggest" title="Ctrl + Space" type="button">补全</button><span id="pos"></span></div><div id="suggestions" hidden aria-label="补全候选"></div>
+<div class="typing"><pre id="lines" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="源代码" id="src" wrap="off"></textarea></div></div>
+<div class="result"><div class="tabs">
+<button data-mode="run" class="active">输出</button><button data-mode="disasm">字节码</button><button data-mode="steps">指令跟踪</button><button data-mode="trace">搜索记录</button><button data-mode="ast">语法树</button><button data-mode="tokens">词法单元</button>
+</div><pre id="out" aria-live="polite"></pre></div></div>
+<div class="status"><span id="state" role="status"></span><span id="count"></span><span>Ctrl + Enter 运行　·　Ctrl + S 保存副本</span></div></section>
+<details open><summary>1.6　四模块工程 · 产量与预算</summary>
+<p>下方使用已经链接的字节码，模拟预算文件与平台信息。可以查看四个源文件中的同名函数，修改预算后单独运行。受限进程与发布签名请在源码包中运行 node px.js tour。</p>
+<div class="actions"><label for="part">源文件</label><select id="part"></select>
+<label for="budget">预算</label><input id="budget" type="number" min="470" max="7050" step="10" value="4700" style="width:86px;font:inherit;padding:8px;border:1px solid #b3cdd6;border-radius:6px">
+<button id="tourRun" class="run">模拟运行</button><strong id="tourResult" role="status"></strong></div>
+<details style="margin-top:12px"><summary>Windows 原生验证 · 与本次模拟比较</summary>
+<p>先点「模拟运行」。把下面两个文件保存到与 pxvm.exe 和 Compare-Workshop.cmd 相同的新文件夹中，双击 Compare-Workshop.cmd，再导入生成的结果文件。平台字段沿用模拟值。所有比较在本地完成。</p>
+<div class="actions"><button id="nativePxb">保存 workshop.pxb</button><button id="nativeInput">保存 workshop.json</button><button id="nativeLoad">导入结果并比较</button><input hidden type="file" accept=".json" id="nativeFile"></div>
+<p id="nativeStatus" role="status" style="overflow-wrap:anywhere"></p></details>
+<pre id="partSource" style="padding:12px;background:#102f3d;color:#e4f3f5;border-radius:7px;margin-top:10px;max-height:235px;overflow:auto"></pre></details>
+<details id="grantPanel"><summary>输入授权 · 默认关闭</summary>
+<p>仅将下方 JSON 的顶层字段提供给当前代码。切换文件或修改源码时自动撤销授权。请使用模拟数据。</p>
+<label><input type="checkbox" id="allowInput"> 授权当前程序读取下方数据</label>
+<textarea id="dataInput" aria-label="授权 JSON" style="display:block;width:100%;height:100px;font:14px/1.5 Consolas,monospace;background:#f1f6f6;color:#163b49;padding:12px;margin-top:10px;border:1px solid #a9c8cc">{&quot;demo&quot;:{&quot;latency_ms&quot;:142}}</textarea>
+<p>示例代码　<code>print(input("demo").latency_ms)</code>　此处运行普通程序，发布验签请使用命令行 deploy。</p></details>
+<details><summary>WebAssembly 与离线应用</summary><p>选择「Wasm · 偏差检测」自动验证 5 组输入。「验证 Wasm」把当前源码编译为独立模块，与 PXVM 对照。「导出离线应用」生成可双击打开的 HTML，不包含你的测试输入、授权数据及 PX 源码。修改程序后请先验证再导出。自定义程序默认填入 0，可在应用中编辑。</p><p>只支持显式标注的标量函数。入口 kernel 需要一个 Int 或 Float 参数，结果为 Int、Float 或 Bool。支持 if、while、递归与 abs、sqrt、int、float。暂不支持字符串、集合、文件输入和 discover。</p></details>
+<details open><summary>PXVM 使用提示</summary><p>V1.6 支持 Ctrl + Space 补全关键词和名称，按 Esc 关闭。自举验证 · 双击 Windows 包中的 Start-Bootstrap.cmd 可比较三代编译器文件。 在 Windows 包中用 pxvm.exe interpret 直接解释源码，用 pxvm.exe compare 对照编译结果。保存 .px 源码后，可将它拖到 Windows 包的 Start-Native.cmd。拖放默认不授予输入权限。也可以用 pxvm.exe inspect 查看源码请求的输入。网页内的运行按钮使用浏览器工作线程。</p><p>点击「编译 .pxb」保存字节码。重新打开后先验证并显示反汇编，再点击「运行」。对照运行会比较两种执行方式的输出与搜索记录。指令跟踪会重新运行程序，最多显示前 1500 条指令。</p></details><details><summary>语言速查</summary><div class="help">
+<div><p><b>声明与类型</b></p><code>let n: Int = 3</code>　可省略类型，由初值确定。<br>支持 Int、Float、Bool、String、Array、Set、Object、Null、Any。</div>
+<div><p><b>函数与控制流</b></p><code>fn square(x: Int) -> Int { return x * x }</code><br>使用 if、else、for、while、break、continue 和 return。</div>
+<div><p><b>集合与数学</b></p><code>sort(intersect(set([1,2]), set([2,3])))</code><br>索引从 0 起。range 不含右端点。push 返回新数组。除法结果为 Float。</div>
+<div><p><b>搜索目标</b></p><code>discover r for i in range(10) where i > 1 minimize i</code><br>结果包含 value、score、checked、feasible。并列时取首项。</div>
+</div></details>
+<footer>直接在浏览器里运行，不上传代码。离开前请保存副本。此版本提供开发测试所需的步数和时间限制，未经安全审计，请只运行可信程序。</footer>
+</main>
+<script>
+/* CORE */
+/* BRIDGE */
+const appTemplate=/* APP_TEMPLATE */;
+const wasmSource=/* EMITTER */;
+const samples=/* SAMPLES */, workshop=/* WORKSHOP */;
+/* UI */
+</script></body></html>

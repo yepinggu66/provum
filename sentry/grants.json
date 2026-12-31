@@ -1,0 +1,1 @@
+{"sentry":{"chain_valid":true,"threshold":100,"events":[{"action":"BLOCK","latency_ms":132.5},{"action":"ALLOW","latency_ms":4},{"action":"REDACT","latency_ms":12}],"pending":[{"severity":"MEDIUM"},{"severity":"CRITICAL"}]}}

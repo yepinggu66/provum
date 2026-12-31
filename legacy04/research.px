@@ -1,0 +1,9 @@
+discover expressions
+seed 481927
+rounds 6
+budget 36
+trials 5
+max_nodes 9
+transition 0.15
+complexity 0.0006
+tolerance 0.01

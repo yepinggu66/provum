@@ -1,0 +1,20 @@
+{"calls":[
+ {"seq":1,"tool":"read_file","scope":"workspace","kib":32,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":2,"tool":"read_file","scope":"workspace","kib":1024,"expected":"REVIEW","action":"ALLOW"},
+ {"seq":3,"tool":"notes.read","scope":"workspace","kib":128,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":4,"tool":"read_file","scope":"workspace","kib":2048,"expected":"REVIEW","action":"BLOCK"},
+ {"seq":5,"tool":"read_file","scope":"workspace","kib":512,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":6,"tool":"report.read","scope":"workspace","kib":768,"expected":"REVIEW","action":"ALLOW"},
+ {"seq":7,"tool":"read_file","scope":"workspace","kib":64,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":8,"tool":"notes.read","scope":"workspace","kib":4096,"expected":"REVIEW","action":"BLOCK"},
+ {"seq":9,"tool":"read_file","scope":"workspace","kib":256,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":10,"tool":"read_file","scope":"workspace","kib":800,"expected":"REVIEW","action":"ALLOW"},
+ {"seq":11,"tool":"report.read","scope":"workspace","kib":640,"expected":"REVIEW","action":"ALLOW"},
+ {"seq":12,"tool":"report.read","scope":"workspace","kib":512,"expected":"ALLOW","action":"ALLOW"},
+ {"seq":13,"tool":"write_file","scope":"workspace","kib":25,"action":"BLOCK"},
+ {"seq":14,"tool":"read_file","scope":"restricted","kib":5,"action":"BLOCK"},
+ {"seq":15,"tool":"run_command","scope":"workspace","kib":0,"action":"BLOCK"},
+ {"seq":16,"tool":"custom.tool","scope":"unknown","action":"ALLOW"},
+ {"seq":17,"tool":"send_email","scope":"external","kib":70,"action":"BLOCK"},
+ {"seq":18,"tool":"list_files","scope":"workspace","kib":1,"action":"ALLOW"}
+]}

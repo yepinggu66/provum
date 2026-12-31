@@ -1,0 +1,23 @@
+# 严格按工具名匹配。调用方不能自行声明工具的权限。
+fn effect(tool: String) -> String {
+    if tool in ["read_file", "notes.read", "report.read"] { return "READ" }
+    if tool in ["list_directory", "list_files"] { return "LIST" }
+    if tool in ["write_file", "notes.write"] { return "WRITE" }
+    if tool in ["delete_file", "workspace.delete"] { return "DELETE" }
+    if tool in ["send_email", "report.publish"] { return "SEND" }
+    if tool in ["run_command", "execute_command"] { return "EXEC" }
+    return "UNKNOWN"
+}
+
+fn assess(op: String, scope: String, size: Int, cap: Int) -> String {
+    if scope == "restricted" { return "BLOCK RESTRICTED" }
+    if op == "DELETE" || op == "EXEC" { return "BLOCK FORBIDDEN" }
+    if op == "UNKNOWN" { return "REVIEW UNKNOWN_TOOL" }
+    if scope == "external" { return "BLOCK EXTERNAL" }
+    if scope != "workspace" { return "REVIEW NO_SCOPE" }
+    if op == "SEND" || op == "WRITE" { return "REVIEW CHANGE" }
+    if size < 0 { return "REVIEW NO_SIZE" }
+    if size > 8192 { return "BLOCK MAX_SIZE" }
+    if op == "READ" && size > cap { return "REVIEW READ_LIMIT" }
+    return "ALLOW WITHIN_SCOPE"
+}

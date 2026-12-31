@@ -1,0 +1,21 @@
+# 规则只接收调用阶段、类别和严重程度。原决定留在宿主做对照。
+fn candidate(e: Object, high: String) -> String {
+    if e.event_type != "HTTP_TOOL_CALL" && e.event_type != "TOOL_CALL" {
+        return "SKIP NON_CALL"
+    }
+    if e.category in ["CIRCUIT_TRIPPED", "USD_BUDGET_TRIPPED"] {
+        return "BLOCK LIMIT"
+    }
+    if e.category in ["DESTRUCTIVE", "DLP_SECRET", "CANARY_HONEYPOT_TRAP"] {
+        return "BLOCK POLICY"
+    }
+    if e.severity == "CRITICAL" { return "BLOCK CRITICAL" }
+    if e.severity == "HIGH" {
+        if high == "block" { return "BLOCK HIGH" }
+        return "REVIEW HIGH"
+    }
+    if e.category == "CLEAN" && e.severity in ["INFO", "LOW"] {
+        return "ALLOW CLEAN"
+    }
+    return "REVIEW UNCERTAIN"
+}

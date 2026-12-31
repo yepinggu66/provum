@@ -1,0 +1,6 @@
+let 数据 = [3, 5, 7, 9, 11]
+print("中位数", stats.median(数据))
+print("总体方差", stats.variance(数据))
+print("总体标准差", round(stats.stdev(数据), 4))
+print("限幅", math.clamp(120, 0, 100))
+print("插值", math.lerp(10, 30, 0.25))

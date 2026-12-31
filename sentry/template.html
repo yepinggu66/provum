@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project X · Sentry 只读复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif;background:#f2f5f7;color:#142d38}
+main,header{width:min(1160px,92%);margin:auto}nav{background:#112c36;color:white}header,.row,.flow,.tabs,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{padding:18px 0}header b{letter-spacing:1px;font-size:18px}header span{color:#a8cece}.logo{font:bold 21px Georgia;color:#90f1d3;padding:4px 10px;background:#1d4852;border-radius:9px}.pill{background:#23545e;color:#d5faf3;padding:4px 12px;border-radius:16px;font-size:13px;margin-left:auto}
+h1{font-size:28px;letter-spacing:-1px;margin:0}h2{font-size:17px;margin:0}small,footer,.soft{color:#506872;font-size:13px}.row{justify-content:space-between;margin:28px 0 16px}
+button,input{font:inherit;font-size:14px;border:1px solid #cddadd;padding:8px 13px;border-radius:7px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover,button.active{border-color:#13786e;color:#006459;background:#e6f7f2}button.main{background:#00695d;color:white;border-color:#00695d}input{width:87px;padding:6px 8px}
+#signal{border-left:4px solid #108b78;background:#dcf4ec;padding:15px 18px;border-radius:6px}#signal.warn{background:#fff2d8;border-color:#b6760f;color:#784612}#signal.bad{background:#fce7e6;border-color:#ac3428;color:#942b23}
+.cards,.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.panels{grid-template-columns:1.55fr 1fr}
+article,details{background:#fff;border:1px solid #dbe4e7;border-radius:12px;min-width:0;overflow:hidden}.cards article{padding:17px 20px}.cards strong{display:block;font-size:32px;line-height:1.4;font-variant-numeric:tabular-nums}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:18px}.tabs{gap:4px}.tabs button{font-size:12px;padding:5px 9px}.table{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{border-top:1px solid #e7edef;padding:12px 16px;overflow-wrap:anywhere}th{font-weight:500;background:#f7f9fa;font-size:13px;color:#4c6571;white-space:nowrap}td:last-child{white-space:nowrap}.red{color:#b63229;font-weight:650}.green{color:#057766;font-weight:650}.gold{color:#915700;font-weight:650}details{padding:16px 20px;margin:16px 0}summary{cursor:pointer;font-weight:600}pre{background:#112c36;color:#c9f3ea;padding:18px;overflow:auto;border-radius:8px;font:14px/1.65 Consolas,monospace}footer{justify-content:space-between;padding:0 0 28px}.sub{padding:0 18px 15px}
+@media(max-width:850px){.panels{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.cards article{padding:12px}.cards strong{font-size:26px}.row{margin-top:18px}header span{display:none}td,th{padding:10px 8px;font-size:12px}h1{font-size:23px}}
+</style>
+<nav><header><div class="logo">X</div><b>Project X</b><span> /　MCP-Sentry　·　PXVM 1.1</span><div class="pill">只读复核</div></header></nav>
+<main>
+<div class="row"><div><h1>工具调用复核</h1><div id="source" class="soft" role="status">等待数据</div></div>
+<div class="flow"><button id="demo">模拟数据</button><button id="open">导入快照</button><input type="file" accept=".json" id="upload" hidden><button class="main" id="live">读取本机</button></div></div>
+<div id="signal" role="status">正在加载规则…</div>
+<div class="cards">
+<article>窗口事件<strong id="total">—</strong><small>最近最多 50 条</small></article>
+<article>已拦截<strong id="blocked">—</strong><small id="extra">窗口内计数</small></article>
+<article>待人工审批<strong id="pending">—</strong><small id="urgent">按级别排序</small></article>
+<article>慢调用<strong id="slow">—</strong><small>延迟 ≥ <input type="number" min="1" max="60000" value="100" id="threshold" aria-label="慢调用阈值"> ms</small></article>
+</div>
+<div class="panels"><article><div class="head"><h2>事件窗口</h2><div class="tabs"><button class="active" data-filter="all">全部</button><button data-filter="blocked">拦截</button><button data-filter="slow">慢调用</button></div></div>
+<div class="table"><table><thead><tr><th>序号</th><th>工具</th><th>动作</th><th>耗时 ms</th></tr></thead><tbody id="events"></tbody></table></div></article>
+<article><div class="head"><h2>复核顺序</h2><small>同级保留原顺序</small></div><div class="table"><table><thead><tr><th>顺位</th><th>工具</th><th>级别</th></tr></thead><tbody id="queue"></tbody></table></div>
+<div class="soft sub">仅提供建议。批准、拒绝及回滚请在原控制台处理。</div></article></div>
+<details><summary>查看 Project X 规则与授权范围</summary>
+<p>PXVM 只读取动作、耗时、审批级别、账本状态与阈值。工具名和序号仅用于页面显示。未知级别优先复核。账本状态来自原接口，页面未独立校验账本。</p><pre id="code"></pre></details>
+<details><summary>如何读取现有 MCP-Sentry</summary><p>在源码包目录运行 node dashboard.js，再用浏览器打开 http://127.0.0.1:18790/ 并点击「读取本机」。每次点击只请求一次快照，来自 18788 的 events 和 pending 两个接口。两次读取不能保证在同一时刻完成。快照 30 秒后标为过期。</p><p>离线版可导入与 sentry/example.json 结构相同的 JSON。导入前请去除敏感信息。演示数据仅用于测试。</p></details>
+<footer><span id="ledger">账本状态未知</span><span id="stats"></span></footer>
+</main>
+<script>
+/* SCHEMA */
+const program=/* PROGRAM */,sample=/* DEMO */,source=/* SOURCE */,engine=/* ENGINE */;
+const $=id=>document.getElementById(id),put=(id,s)=>$(id).textContent=s;
+let model=null,filter="all",worker=null,timer,generation=0,expiry,active=null,context="";
+put("code",source);
+function banner(t,kind=""){put("signal",t);$("signal").className=kind}
+function reset(){
+ clearTimeout(timer);clearTimeout(expiry);worker?.terminate();worker=null;model=null;
+ for(const k of ["total","blocked","pending","slow","extra","urgent"])put(k,"—");
+ put("stats","");put("ledger","账本状态未知");put("events","");put("queue","")
+}
+function failure(s){reset();banner(s,"bad")}
+function row(id,values,colors={}){
+ const tr=document.createElement("tr");
+ for(const [i,v] of values.entries()){
+  const td=document.createElement("td");td.textContent=String(v);td.className=colors[i]||"";tr.append(td)
+ }
+ $(id).append(tr)
+}
+function list(){
+ put("events","");if(!model)return;
+ for(const e of model.events){
+  const slow=e.latency_ms>=model.threshold;
+  if(filter==="blocked"&&e.action!=="BLOCK"||filter==="slow"&&!slow)continue;
+  row("events",["#"+e.seq,e.tool_name,e.action,e.latency_ms],{2:e.action==="BLOCK"?"red":e.action==="ALLOW"?"green":"gold",3:slow?"gold":""})
+ }
+ if(!$("events").children.length)row("events",["—","没有匹配事件","—","—"])
+}
+function show(s,r,instructions){
+ model=s;
+ for(const k of ["total","blocked","pending","slow"])put(k,r[k]);
+ put("extra","已脱敏 "+r.redacted+" · 未识别 "+r.unknown);
+ put("urgent","优先复核 "+r.urgent+" 项");
+ put("ledger",s.chain_valid?"原接口报告账本完整":"原接口报告账本异常");
+ put("stats","PXVM · "+instructions+" 条指令 · 只读输入 sentry");
+ banner(({CHECK_LEDGER:"账本状态异常，请先核实原始记录。",URGENT:"有 "+r.urgent+" 项需要优先复核，请在原控制台核对。",REVIEW:"有待审批请求，请人工核对。",INSPECT:"窗口内存在拦截、慢调用或未知动作，请查看明细。",QUIET:"当前窗口没有命中复核条件。"})[r.status],r.status==="CHECK_LEDGER"?"bad":r.status==="QUIET"?"":"warn");
+ list();r.order.forEach((idx,i)=>{const p=s.pending[idx];row("queue",[i+1,p.tool,p.severity],{2:i<r.urgent?"red":""})});
+ if(!r.pending)row("queue",["—","暂无待审批项","—"])
+}
+function begin(label){
+ generation++;reset();active=null;context=label;put("source",label);banner("正在读取…");return generation
+}
+function run(data,stamp=null){
+ const gen=++generation;reset();active={data,stamp};banner("正在计算…");
+ try{
+  if(stamp!==null){
+   const left=30000-(Date.now()-stamp);
+   if(!Number.isFinite(left)||left<=0||left>31000)throw Error("快照已过期或时间无效，请重新读取。");
+   expiry=setTimeout(()=>{generation++;active=null;failure("本机快照已过期，请重新读取。")},left)
+  }
+  const s=snapshot(data,Number($("threshold").value));
+  const url=URL.createObjectURL(new Blob([engine],{type:"text/javascript"}));
+  const w=worker=new Worker(url);URL.revokeObjectURL(url);
+  timer=setTimeout(()=>failure("规则执行超时。"),3000);
+  w.onerror=()=>{if(w===worker)failure("工作线程未能执行，请检查浏览器设置。")};
+  w.onmessage=e=>{
+   if(w!==worker||generation!==gen)return;
+   clearTimeout(timer);w.terminate();worker=null;
+   try{if(e.data.error)throw Error(e.data.error);show(s,report(e.data.output,s),e.data.instructions)}
+   catch(err){failure(err.message)}
+  };
+  w.postMessage({program,grants:grantsFor(s)})
+ }catch(err){failure(err.message)}
+}
+$("demo").onclick=()=>{begin("模拟数据 · 与实际运行情况无关");run(sample)};
+$("threshold").onchange=()=>{if(active)run(active.data,active.stamp)};
+$("open").onclick=()=>$("upload").click();
+$("upload").onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ const g=begin("导入快照 · 非实时数据");
+ try{if(f.size>1048576)throw Error();const data=JSON.parse(await f.text());if(g===generation)run(snapshot(data))}
+ catch{if(g===generation)failure("快照格式无效或超过 1 MiB。")}
+};
+$("live").onclick=async()=>{
+ const g=begin("本机快照 · 手动刷新");
+ if(location.origin!=="http://127.0.0.1:18790"){failure("当前为离线版，请导入快照，或按下方说明启动只读服务。");return}
+ try{
+  const res=await fetch("/snapshot",{headers:{"X-PX-Read":"1"},cache:"no-store",signal:AbortSignal.timeout(5000)});
+  if(!res.ok)throw Error();const data=await res.json();if(g!==generation)return;
+  put("source",context+" · "+new Date(data.captured_at).toLocaleTimeString());run(data,Date.parse(data.captured_at))
+ }catch{if(g===generation)failure("无法获取本机快照，请检查 18788 服务及接口格式。")}
+};
+for(const b of document.querySelectorAll("[data-filter]"))b.onclick=()=>{
+ filter=b.dataset.filter;for(const c of document.querySelectorAll("[data-filter]"))c.classList.toggle("active",c===b);list()
+};
+$("demo").click();
+</script></html>

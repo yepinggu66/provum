@@ -1,0 +1,19 @@
+# Project X Signal · 按原始采样次序分析
+let 数据 = input("series")
+let 样本数 = len(数据)
+assert(样本数 >= 2 && 样本数 <= 2000, "请输入 2 至 2000 个数值")
+let 均值 = mean(数据)
+let 偏差平方和 = 0.0
+for x in 数据 {
+    偏差平方和 = 偏差平方和 + (x - 均值) * (x - 均值)
+}
+let 标准差 = sqrt(偏差平方和 / 样本数)
+discover 跳变 for i in range(1, 样本数)
+    maximize abs(float(数据[i]) - 数据[i-1])
+print(样本数)
+print(均值)
+print(标准差)
+print(min(数据))
+print(max(数据))
+print(跳变.value)
+print(跳变.score)

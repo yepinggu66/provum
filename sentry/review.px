@@ -1,0 +1,15 @@
+# 排序只影响复核列表，不改变 MCP 的决定。
+fn priority(level: String) -> Int {
+    if level == "CRITICAL" { return 4 }
+    if level == "HIGH" { return 3 }
+    if level == "MEDIUM" { return 2 }
+    if level == "LOW" || level == "INFO" { return 1 }
+    return 3
+}
+fn advise(chain: Bool, urgent: Int, blocked: Int, pending: Int) -> String {
+    if !chain { return "CHECK_LEDGER" }
+    if urgent > 0 { return "URGENT" }
+    if pending > 0 { return "REVIEW" }
+    if blocked > 0 { return "INSPECT" }
+    return "QUIET"
+}

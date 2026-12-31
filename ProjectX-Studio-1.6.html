@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project X　/　Studio 1.6</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f3;color:#122f40;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1460px;margin:auto;padding:18px}header,.actions,.tools,.status,.tabs,.titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding:3px 0 16px}.logo{display:inline-grid;place-items:center;width:41px;height:41px;background:#0a514c;border-radius:12px;color:#95f0c4;font:700 24px monospace}
+h1{font-size:21px;letter-spacing:-.4px;margin:0}small,.hint{font-size:13px;color:#526875}button,select,.open{font:inherit;font-size:14px;color:inherit;padding:8px 14px;background:white;border-radius:9px;border:1px solid #d3dfe2;cursor:pointer}button:hover,select:hover,.open:hover{border-color:#00826d}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e8a352}button:disabled{opacity:.5}
+.tools{justify-content:space-between;background:#fff;border-radius:16px 16px 0 0;border-bottom:1px solid #dbe3e7;padding:14px}.run{background:#00745f;color:white;border-color:#00745f;font-weight:600;padding-inline:23px}.run:hover{background:#07594f}
+#hint{margin:0 0 12px;color:#435e6b}section{border:1px solid #d5e1e3;border-radius:16px;background:white;overflow:hidden}
+.workspace{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);min-height:440px;height:60vh}
+.editor,.result{display:flex;flex-direction:column;min-width:0;min-height:0}.editor{background:#102a38;color:#e1eff5}.titlebar{height:49px;padding:0 18px;background:#183a4b;color:#acdbde;font:14px monospace;justify-content:space-between}
+#pos{font-family:system-ui;font-size:12px}#file{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.typing{display:flex;min-height:0;flex:1}
+textarea,pre{font:15px/1.7 Consolas,"Cascadia Mono",monospace;tab-size:4;white-space:pre;margin:0;letter-spacing:0}
+textarea{color:#e0f2f2;caret-color:#89f3c7;background:transparent;outline:0;border:0;resize:none;flex:1;min-width:0;padding:18px 16px 50px 13px}
+#lines{color:#7197a8;min-width:42px;text-align:right;overflow:hidden;padding:18px 10px 50px 4px;border-right:1px solid #254351;user-select:none}
+.tabs{gap:5px;padding:7px 12px;border-bottom:1px solid #ebeff2;min-height:49px}.tabs button{border:none;font-size:13px;padding:6px 10px;color:#58717d}.tabs .active{background:#def3ed;color:#005e4b;font-weight:bold}
+#out{padding:18px;overflow:auto;flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+#out.error{color:#9e3a1e;background:#fff9f5}.status{justify-content:space-between;color:#496571;font-size:13px;padding:12px 16px;border-top:1px solid #e1eaec}#state{font-weight:bold;color:#00745f}
+details{padding:15px 20px;background:#fff;border-radius:14px;margin-top:14px}summary{cursor:pointer;font-weight:bold}.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;font-size:14px}.help p{margin:12px 0 2px}.help code{padding:2px 5px;background:#edf4f4;border-radius:4px;overflow-wrap:anywhere}footer{font-size:13px;color:#536c79;margin:14px 2px}
+@media(max-width:840px){main{padding:9px}.workspace{display:block;height:auto}.editor{height:52vh;min-height:360px}.result{height:300px}.help{grid-template-columns:1fr}.actions{gap:6px}button,select,.open{font-size:13px;padding:7px 10px}.tools{padding:10px}textarea,pre{font-size:14px}.tabs{padding:5px;gap:0px}.tabs button{padding:6px 8px}#lines{min-width:30px}}
+#suggest{padding:4px 10px;background:#20495c;color:#b8f6db;border:1px solid #407283;font:13px sans-serif}
+#file{max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suggestions{padding:6px 10px;background:#123445;font:14px monospace;max-height:88px;overflow:auto}
+#suggestions button{padding:4px 8px;margin:2px;border:1px solid #427080;color:#c6fce4;background:#20495c}
+#suggestions button:hover,#suggestions button:focus{color:#102a38;background:#9fe4ca}
+.wasmbar{padding:10px 16px;background:#f2f9f7;border-bottom:1px solid #d9e9e5;font-size:13px}
+.wasmbar label{font:600 13px Consolas,monospace;color:#0d6159}
+.wasmbar input{border:1px solid #c4d8d3;font:14px Consolas,monospace;padding:8px 10px;min-width:0;width:230px;max-width:100%;border-radius:7px;color:#153f44}
+.wasmbar button{font-size:13px;padding:7px 12px;color:#0d6159}
+#wasmTest{background:#0d6159;color:white}
+</style></head><body><main>
+<header><div class="actions"><span class="logo">X</span><h1>Project X Studio</h1><small>1.6.0　/　离线版</small></div>
+<div class="actions"><button id="open">打开 .px / .pxb</button><input type="file" accept=".px,.pxb,.txt" hidden id="upload"><button id="save">保存源码</button><button id="compile" class="run">编译 .pxb</button></div></header>
+<p id="hint"></p>
+<section><div class="tools"><div class="actions"><label for="examples">示例</label><select id="examples"></select><button id="restore">还原</button></div>
+<div class="actions"><select id="engine" aria-label="执行方式"><option value="vm">PXVM 虚拟机</option><option value="ast">树解释器</option></select><button id="check">静态检查</button><button id="compare">对照运行</button><button id="stop" disabled>停止</button><button class="run" id="run">▶　运行</button></div></div>
+<div class="actions wasmbar">
+<label for="wasmValues">WebAssembly　·　kernel(x)</label>
+<input id="wasmValues" type="text" maxlength="800" value="-10, 0, 10" aria-label="Wasm 测试输入" spellcheck="false">
+<button id="wasmTest">验证 Wasm</button><button id="wasmSave">导出 .wasm</button>
+<button id="appSave" title="只包含编译后的模块与内置示例输入">导出离线应用</button>
+<small>从 Wasm 示例开始</small>
+</div>
+<div class="workspace"><div class="editor"><div class="titlebar"><span id="file"></span><button id="suggest" title="Ctrl + Space" type="button">补全</button><span id="pos"></span></div><div id="suggestions" hidden aria-label="补全候选"></div>
+<div class="typing"><pre id="lines" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="源代码" id="src" wrap="off"></textarea></div></div>
+<div class="result"><div class="tabs">
+<button data-mode="run" class="active">输出</button><button data-mode="disasm">字节码</button><button data-mode="steps">指令跟踪</button><button data-mode="trace">搜索记录</button><button data-mode="ast">语法树</button><button data-mode="tokens">词法单元</button>
+</div><pre id="out" aria-live="polite"></pre></div></div>
+<div class="status"><span id="state" role="status"></span><span id="count"></span><span>Ctrl + Enter 运行　·　Ctrl + S 保存副本</span></div></section>
+<details open><summary>1.6　四模块工程 · 产量与预算</summary>
+<p>下方使用已经链接的字节码，模拟预算文件与平台信息。可以查看四个源文件中的同名函数，修改预算后单独运行。受限进程与发布签名请在源码包中运行 node px.js tour。</p>
+<div class="actions"><label for="part">源文件</label><select id="part"></select>
+<label for="budget">预算</label><input id="budget" type="number" min="470" max="7050" step="10" value="4700" style="width:86px;font:inherit;padding:8px;border:1px solid #b3cdd6;border-radius:6px">
+<button id="tourRun" class="run">模拟运行</button><strong id="tourResult" role="status"></strong></div>
+<details style="margin-top:12px"><summary>Windows 原生验证 · 与本次模拟比较</summary>
+<p>先点「模拟运行」。把下面两个文件保存到与 pxvm.exe 和 Compare-Workshop.cmd 相同的新文件夹中，双击 Compare-Workshop.cmd，再导入生成的结果文件。平台字段沿用模拟值。所有比较在本地完成。</p>
+<div class="actions"><button id="nativePxb">保存 workshop.pxb</button><button id="nativeInput">保存 workshop.json</button><button id="nativeLoad">导入结果并比较</button><input hidden type="file" accept=".json" id="nativeFile"></div>
+<p id="nativeStatus" role="status" style="overflow-wrap:anywhere"></p></details>
+<pre id="partSource" style="padding:12px;background:#102f3d;color:#e4f3f5;border-radius:7px;margin-top:10px;max-height:235px;overflow:auto"></pre></details>
+<details id="grantPanel"><summary>输入授权 · 默认关闭</summary>
+<p>仅将下方 JSON 的顶层字段提供给当前代码。切换文件或修改源码时自动撤销授权。请使用模拟数据。</p>
+<label><input type="checkbox" id="allowInput"> 授权当前程序读取下方数据</label>
+<textarea id="dataInput" aria-label="授权 JSON" style="display:block;width:100%;height:100px;font:14px/1.5 Consolas,monospace;background:#f1f6f6;color:#163b49;padding:12px;margin-top:10px;border:1px solid #a9c8cc">{&quot;demo&quot;:{&quot;latency_ms&quot;:142}}</textarea>
+<p>示例代码　<code>print(input("demo").latency_ms)</code>　此处运行普通程序，发布验签请使用命令行 deploy。</p></details>
+<details><summary>WebAssembly 与离线应用</summary><p>选择「Wasm · 偏差检测」自动验证 5 组输入。「验证 Wasm」把当前源码编译为独立模块，与 PXVM 对照。「导出离线应用」生成可双击打开的 HTML，不包含你的测试输入、授权数据及 PX 源码。修改程序后请先验证再导出。自定义程序默认填入 0，可在应用中编辑。</p><p>只支持显式标注的标量函数。入口 kernel 需要一个 Int 或 Float 参数，结果为 Int、Float 或 Bool。支持 if、while、递归与 abs、sqrt、int、float。暂不支持字符串、集合、文件输入和 discover。</p></details>
+<details open><summary>PXVM 使用提示</summary><p>V1.6 支持 Ctrl + Space 补全关键词和名称，按 Esc 关闭。自举验证 · 双击 Windows 包中的 Start-Bootstrap.cmd 可比较三代编译器文件。 在 Windows 包中用 pxvm.exe interpret 直接解释源码，用 pxvm.exe compare 对照编译结果。保存 .px 源码后，可将它拖到 Windows 包的 Start-Native.cmd。拖放默认不授予输入权限。也可以用 pxvm.exe inspect 查看源码请求的输入。网页内的运行按钮使用浏览器工作线程。</p><p>点击「编译 .pxb」保存字节码。重新打开后先验证并显示反汇编，再点击「运行」。对照运行会比较两种执行方式的输出与搜索记录。指令跟踪会重新运行程序，最多显示前 1500 条指令。</p></details><details><summary>语言速查</summary><div class="help">
+<div><p><b>声明与类型</b></p><code>let n: Int = 3</code>　可省略类型，由初值确定。<br>支持 Int、Float、Bool、String、Array、Set、Object、Null、Any。</div>
+<div><p><b>函数与控制流</b></p><code>fn square(x: Int) -> Int { return x * x }</code><br>使用 if、else、for、while、break、continue 和 return。</div>
+<div><p><b>集合与数学</b></p><code>sort(intersect(set([1,2]), set([2,3])))</code><br>索引从 0 起。range 不含右端点。push 返回新数组。除法结果为 Float。</div>
+<div><p><b>搜索目标</b></p><code>discover r for i in range(10) where i > 1 minimize i</code><br>结果包含 value、score、checked、feasible。并列时取首项。</div>
+</div></details>
+<footer>直接在浏览器里运行，不上传代码。离开前请保存副本。此版本提供开发测试所需的步数和时间限制，未经安全审计，请只运行可信程序。</footer>
+</main>
+<script>
+"use strict";
+/* Project X 1.6. Shared interpreter for Node and the offline editor. */
+function ProjectX(){
+ const TYPES=["Int","Float","Bool","String","Array","Set","Object","Null","Any"];
+ const RESERVED=new Set("fn let return if else for in while true false null discover where minimize maximize break continue".split(" "));
+ const prec=new Map(Object.entries({"||":1,"&&":2,"==":3,"!=":3,"<":4,">":4,"<=":4,">=":4,"in":4,"+":5,"-":5,"*":6,"/":6,"%":6}));
+ class PXError extends Error{
+  constructor(at,msg){super(msg);this.name="PXError";this.at=at}
+ }
+ function fail(t,m){throw new PXError(t,m)}
+ function diagnostic(err,src,file="main.px"){
+  const t=err.at||{line:1,col:1},line=src.split(/\r\n?|\n/)[t.line-1]||"";
+  const width=Array.from(line.slice(0,t.col-1)).reduce((n,c)=>n+(c==="\t"?4:c.codePointAt(0)>255?2:1),0);
+  return file+":"+t.line+":"+t.col+"  "+err.message+"\n"+line.replace(/\t/g,"    ")+"\n"+" ".repeat(width)+"^"
+ }
+ function lex(src){
+  if(src.length>131072)fail({line:1,col:1},"程序超过 128 KiB 字符上限");
+  const result=[];
+  const re=/[ \t]+|#[^\n]*|\/\/[^\n]*|\n|"(?:[^"\\\n]|\\[^\n])*"|(?:[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)|[\p{L}_][\p{L}\p{M}_0-9]*|->|==|!=|<=|>=|&&|\|\||[.,:;(){}[\]+*%\/!=<>-]/uy;
+  const s=src.replace(/\r\n?/g,"\n");
+  let i=0,line=1,col=1;
+  while(i<s.length){
+   re.lastIndex=i;const hit=re.exec(s),at={line,col};
+   if(!hit)fail(at,s[i]==='"'?"字符串缺少结束引号":"无法识别的字符 "+s[i]);
+   const v=hit[0];i+=v.length;
+   if(v==="\n"){line++;col=1;continue}
+   col+=v.length;
+   if(/^(?:[ \t#]|\/\/)/.test(v))continue;
+   const kind=v[0]==='"'?"str":/^[0-9]/.test(v)?"num":/^[\p{L}_]/u.test(v)?"id":"sym";
+   result.push({v,kind,...at});
+   if(result.length>30000)fail(at,"词法单元超过 30000 个")
+  }
+  result.push({line,col,v:"<eof>",kind:"end"});
+  return result
+ }
+ function parse(src,options={}){
+  const all=lex(src);let i=0,loops=0;
+  const now=()=>all[i],is=v=>now().v===v;
+  function pop(){if(now().kind==="end")fail(now(),"程序意外结束");return all[i++]}
+  function eat(v){if(is(v)){pop();return true}return false}
+  function need(v){if(!eat(v))fail(now(),"需要 "+v+"，实际为 "+now().v)}
+  function ident(){let t=now();if(t.kind!=="id"||RESERVED.has(t.v))fail(t,"需要非保留字的变量名");return pop().v}
+  function annotation(){
+   const t=now();if(!TYPES.includes(t.v))fail(t,"未知类型 "+t.v);return pop().v
+  }
+  function node(k,t,props={}){return {kind:k,line:t.line,col:t.col,...props}}
+  function list(end,reader){
+   const a=[];
+   if(!is(end))do{a.push(reader())}while(eat(",")&&!is(end));
+   need(end);return a
+  }
+  function unique(entries,at){
+   if(new Set(entries.map(x=>x.name)).size!==entries.length)fail(at,"参数或字段名称重复");
+   return entries
+  }
+  function expr(min=1){
+   let t=now(),a;
+   if(eat("(")){a=expr();need(")")}
+   else if(eat("["))a=node("array",t,{values:list("]",()=>expr())});
+   else if(eat("{"))a=node("object",t,{fields:unique(list("}",()=>{
+    let name=ident();need(":");return {name,value:expr()}
+   }),t)});
+   else if(eat("-")||eat("!"))a=node("unary",t,{op:t.v,arg:expr(7)});
+   else if(t.kind==="num"){
+    pop();let value=Number(t.v),type=/[.eE]/.test(t.v)?"Float":"Int";
+    if(!Number.isFinite(value)||type==="Int"&&!Number.isSafeInteger(value))fail(t,"数字超出可表示范围");
+    a=node("literal",t,{type,value})
+   }else if(t.kind==="str"){
+    pop();let value;try{value=JSON.parse(t.v)}catch{fail(t,"字符串转义无效")}
+    a=node("literal",t,{type:"String",value})
+   }else if(eat("true")||eat("false")||eat("null"))a=node("literal",t,{type:t.v==="null"?"Null":"Bool",value:t.v==="null"?null:t.v==="true"});
+   else if(t.kind==="id"&&!RESERVED.has(t.v))a=node("name",t,{name:ident()});
+   else fail(t,"此处需要表达式，实际为 "+t.v);
+   while(true){
+    t=now();
+    if(eat("(")){
+     if(options.qualified&&a.kind==="field"&&a.base.kind==="name"){
+      a=node("call",a,{alias:a.base.name,name:a.name,args:list(")",()=>expr())});
+      continue
+     }
+     if(a.kind!=="name")fail(t,"此版本只支持按名称调用函数");
+     a=node("call",a,{name:a.name,args:list(")",()=>expr())})
+    }else if(eat("."))a=node("field",t,{base:a,name:ident()});
+    else if(eat("[")){a=node("index",t,{base:a,key:expr()});need("]")}
+    else if((prec.get(t.v)||0)>=min){
+     pop();a=node("binary",t,{op:t.v,left:a,right:expr(prec.get(t.v)+1)})
+    }else break
+   }
+   return a
+  }
+  function block(loop=false,inFn=false){
+   need("{");let body=[];
+   if(loop)loops++;
+   while(!is("}")){
+    if(is("<eof>"))fail(now(),"代码块缺少 }");
+    body.push(stmt(false,inFn))
+   }
+   if(loop)loops--;need("}");return body
+  }
+  function end(){
+   if(eat(";")||is("}")||is("<eof>")||all[i-1].line<now().line)return;
+   fail(now(),"语句之间需要换行或分号")
+  }
+  function testBranch(t,inFn){
+   let test=expr(),yes=block(false,inFn),no=[];
+   if(eat("else"))no=eat("if")?[testBranch(all[i-1],inFn)]:block(false,inFn);
+   return node("if",t,{test,yes,no})
+  }
+  function stmt(top,inFn){
+   const t=now();let a;
+   if(eat("fn")){
+    if(!top)fail(t,"函数仅可在顶层声明");
+    const name=ident();need("(");
+    const params=unique(list(")",()=>({name:ident(),type:eat(":")?annotation():"Any"})),t);
+    const result=eat("->")?annotation():"Any";
+    return node("fn",t,{name,params,result,body:block(false,true)})
+   }
+   if(eat("if"))return testBranch(t,inFn);
+   if(eat("for")){
+    const name=ident();need("in");const values=expr();
+    return node("for",t,{name,values,body:block(true,inFn)})
+   }
+   if(eat("while"))return node("while",t,{test:expr(),body:block(true,inFn)});
+   if(eat("let")){
+    let name=ident(),type=eat(":")?annotation():null;need("=");
+    a=node("let",t,{name,type,value:expr()})
+   }else if(eat("discover")){
+    const name=ident();need("for");const item=ident();need("in");
+    const values=expr(),where=eat("where")?expr():null;
+    if(!is("minimize")&&!is("maximize"))fail(now(),"目标需要 minimize 或 maximize");
+    const goal=pop().v;
+    a=node("discover",t,{name,item,values,where,goal,score:expr()})
+   }else if(eat("return")){
+    if(!inFn)fail(t,"return 只能在函数中使用");
+    a=node("return",t,{value:is("}")||is(";")||now().line>t.line?null:expr()})
+   }else if(eat("break")||eat("continue")){
+    if(!loops)fail(t,"循环外不能使用 "+t.v);a=node(t.v,t)
+   }else if(t.kind==="id"&&all[i+1].v==="="){
+    const name=ident();need("=");a=node("assign",t,{name,value:expr()})
+   }else a=node("expr",t,{value:expr()});
+   end();return a
+  }
+  const body=[],declared=new Set();
+  try{
+   while(!is("<eof>")){
+    const statement=stmt(true,false);
+    if(statement.kind==="fn"){
+     if(declared.has(statement.name))fail(statement,"重复函数名 "+statement.name);
+     declared.add(statement.name)
+    }
+    body.push(statement)
+   }
+  }
+  catch(e){if(e instanceof RangeError)fail(now(),"语法嵌套过深");throw e}
+  return {kind:"program",body}
+ }
+
+
+ class FloatVal{constructor(n){this.n=n}}
+ const raw=x=>x instanceof FloatVal?x.n:x;
+ function type(x){
+  if(x===null)return "Null";
+  if(x instanceof FloatVal)return "Float";
+  if(x instanceof Map)return "Object";
+  if(x instanceof Set)return "Set";
+  if(Array.isArray(x))return "Array";
+  return {string:"String",number:"Int",boolean:"Bool"}[typeof x]
+ }
+ function execute(ast,opt={}){
+  const globals=new Map(),functions=new Map(),output=[],traces=[];
+  let remaining=opt.steps??500000,initial=remaining,depth=0,written=0,here={line:1,col:1};
+  const weights=new WeakMap();
+  function tick(t,n=1){here=t;remaining-=n;if(remaining<0)fail(t,"超过执行步数上限")}
+  function length(t,n){if(n>20000)fail(t,"容器或字符串长度超过 20000");return n}
+  function weight(x){return typeof x==="string"?1+x.length:weights.get(x)||1}
+  function bounded(t,v){
+   if(typeof v==="string")length(t,v.length);
+   if(Array.isArray(v)||v instanceof Set||v instanceof Map){
+    length(t,Array.isArray(v)?v.length:v.size);
+    let w=1;
+    for(const x of v.values()){w+=weight(x);if(w>100000)fail(t,"复合值展开规模过大")}
+    weights.set(v,w);tick(t,Math.min(20000,w))
+   }
+   return v
+  }
+  function num(t,n,fp=false){
+   if(!Number.isFinite(n))fail(t,"没有有限数值结果，请检查参数");
+   if(!fp&&!Number.isSafeInteger(n))fail(t,"整数超过安全范围");
+   return fp?new FloatVal(n):n
+  }
+  function numeric(t,x){if(typeof raw(x)!=="number")fail(t,"需要 Int 或 Float，实际为 "+type(x));return raw(x)}
+  function requireType(t,x,kind){
+   if(kind!=="Any"&&type(x)!==kind)fail(t,"需要 "+kind+"，实际为 "+type(x));
+   return x
+  }
+  function bool(t,x){return requireType(t,x,"Bool")}
+  function fmt(x,nested=false,d=0){
+   if(d>80)fail(here,"输出嵌套过深");
+   const child=a=>fmt(a,true,d+1);
+   if(x instanceof FloatVal)return String(x.n);
+   if(x instanceof Map)return "{"+[...x].map(([k,v])=>k+": "+child(v)).join(", ")+"}";
+   if(x instanceof Set)return "set(["+[...x].map(child).join(", ")+"])";
+   if(Array.isArray(x))return "["+x.map(child).join(", ")+"]";
+   if(typeof x==="string"&&nested)return JSON.stringify(x);
+   return String(x)
+  }
+  function seq(t,x){
+   if(Array.isArray(x))return x;
+   if(x instanceof Set||typeof x==="string")return Array.from(x);
+   fail(t,"需要 Array、Set 或 String")
+  }
+  function same(a,b){return raw(a)===raw(b)}
+  function scalar(t,v){
+   if(!["Int","String","Bool","Null"].includes(type(v)))fail(t,"集合元素须为 Int、String、Bool 或 Null");
+   return v
+  }
+  function bin(t,a,b,op=t.op){
+   if(op==="=="||op==="!=")return same(a,b)===(op==="==");
+   if(op==="in"){
+    if(b instanceof Set)return b.has(scalar(t,a));
+    if(b instanceof Map)return b.has(requireType(t,a,"String"));
+    if(typeof b==="string")return b.includes(requireType(t,a,"String"));
+    requireType(t,b,"Array");tick(t,b.length);return b.some(x=>same(x,a))
+   }
+   if(op==="+"&&typeof a==="string"&&typeof b==="string")return bounded(t,a+b);
+   if(op==="+"&&Array.isArray(a)&&Array.isArray(b))return bounded(t,a.concat(b));
+   if(["<","<=",">",">="].includes(op)){
+    if(typeof a!=="string"||typeof b!=="string"){numeric(t,a);numeric(t,b)}
+    const x=raw(a),y=raw(b);
+    return op==="<"?x<y:op==="<="?x<=y:op===">"?x>y:x>=y
+   }
+   let x=numeric(t,a),y=numeric(t,b);
+   if((op==="/"||op==="%")&&y===0)fail(t,"除数不能为零");
+   return num(t,op==="+"?x+y:op==="-"?x-y:op==="*"?x*y:op==="/"?x/y:x%y,
+    op==="/"||a instanceof FloatVal||b instanceof FloatVal)
+  }
+  const arities={input:1,print:[0,32],type:1,str:1,float:1,int:1,len:1,range:[1,3],push:2,
+   set:1,union:2,intersect:2,difference:2,sort:1,keys:1,abs:1,sqrt:1,pow:2,
+   sin:1,cos:1,log:1,round:[1,2],sum:1,min:1,max:1,mean:1,assert:[1,2]};
+  // Input values come only from the host's explicit, per-run grants.
+  const received=new Map();
+  let inputSize=0;
+  function fromJSON(t,v,depth=0){
+   if(depth>24||++inputSize>20000)fail(t,"输入层级或节点数超过限额");
+   tick(t);
+   if(v===null||typeof v==="boolean"||typeof v==="string")return bounded(t,v);
+   if(typeof v==="number")return num(t,v,!Number.isInteger(v));
+   if(Array.isArray(v))return bounded(t,v.map(x=>fromJSON(t,x,depth+1)));
+   if(v&&typeof v==="object"&&[Object.prototype,null].includes(Object.getPrototypeOf(v))){
+    const result=new Map();
+    for(const key of Object.keys(v)){
+     if(key.length>128)fail(t,"输入字段名过长");
+     result.set(key,fromJSON(t,v[key],depth+1))
+    }
+    return bounded(t,result)
+   }
+   fail(t,"输入必须是 JSON 值")
+  }
+  function builtin(t,args,k=t.name){
+   let [a,b,c]=args;
+   if(k==="input"){
+    requireType(t,a,"String");
+    if(!/^[a-z][a-z0-9_.-]{0,63}$/.test(a)||!opt.grants||!Object.hasOwn(opt.grants,a))
+     fail(t,"未授权输入 "+a.slice(0,64));
+    if(!received.has(a))received.set(a,fromJSON(t,opt.grants[a]));
+    return received.get(a)
+   }
+   if(k==="print"){
+    let s=args.map(x=>fmt(x)).join(" ");
+    if((written+=s.length+1)>100000)fail(t,"输出超过 100000 字符");
+    output.push(s);return null
+   }
+   if(k==="type")return type(a);
+   if(k==="str")return bounded(t,fmt(a));
+   if(k==="assert"){
+    if(!bool(t,a))fail(t,args.length>1?"断言失败 "+fmt(b):"断言失败");return null
+   }
+   if(k==="len"){
+    if(typeof a==="string")return Array.from(a).length;
+    if(a instanceof Set||a instanceof Map)return a.size;
+    return requireType(t,a,"Array").length
+   }
+   if(k==="range"){
+    if(args.length===1){b=a;a=0}if(args.length<3)c=1;
+    for(const x of [a,b,c])requireType(t,x,"Int");
+    if(!c)fail(t,"range 步长不能为零");
+    const n=length(t,Math.max(0,Math.ceil((b-a)/c)));
+    return bounded(t,Array.from({length:n},(_,i)=>num(t,a+i*c)))
+   }
+   if(k==="keys")return bounded(t,[...requireType(t,a,"Object").keys()]);
+   if(k==="push")return bounded(t,[...requireType(t,a,"Array"),b]);
+   if(k==="set")return bounded(t,new Set(seq(t,a).map(x=>scalar(t,x))));
+   if(["union","intersect","difference"].includes(k)){
+    requireType(t,a,"Set");requireType(t,b,"Set");tick(t,a.size);
+    return bounded(t,new Set(k==="union"?[...a,...b]:[...a].filter(x=>b.has(x)===(k==="intersect"))))
+   }
+   if(k==="sort"){
+    let items=[...seq(t,a)];
+    if(items.every(x=>typeof x==="string"))items.sort();
+    else {items.forEach(x=>numeric(t,x));items.sort((x,y)=>raw(x)-raw(y))}
+    return bounded(t,items)
+   }
+   if(["min","max","mean","sum"].includes(k)){
+    const xs=seq(t,a);tick(t,xs.length);
+    if(!xs.length&&k!=="sum")fail(t,"空序列无法计算 "+k);
+    const values=xs.map(x=>numeric(t,x));
+    if(k==="min"||k==="max")return xs[values.indexOf(Math[k](...values))];
+    const fp=k==="mean"||xs.some(x=>x instanceof FloatVal);
+    const total=values.reduce((x,y)=>fp?x+y:num(t,x+y),0);
+    return num(t,k==="mean"?total/xs.length:total,fp)
+   }
+   const x=numeric(t,a);
+   if(k==="float")return num(t,x,true);
+   if(k==="int")return num(t,Math.trunc(x));
+   if(k==="abs")return num(t,Math.abs(x),a instanceof FloatVal);
+   if(k==="pow")return num(t,Math.pow(x,numeric(t,b)),true);
+   if(k==="round"){
+    let d=args.length===1?0:requireType(t,b,"Int");
+    if(d<0||d>12)fail(t,"小数位须在 0 至 12 之间");
+    return num(t,Number(x.toFixed(d)),true)
+   }
+   return num(t,Math[k](x),true)
+  }
+  const root={map:globals,parent:null};
+  const child=p=>({map:new Map(),parent:p});
+  function find(t,e,name=t.name){
+   for(;e;e=e.parent)if(e.map.has(name))return e.map.get(name);
+   fail(t,"未声明变量 "+name)
+  }
+  function bind(t,e,k,value,kind="Any"){
+   if(e.map.has(k))fail(t,"重复声明 "+k);
+   e.map.set(k,{value:requireType(t,value,kind),kind})
+  }
+  function call(t,e){
+   const f=functions.get(t.name);
+   if(!f&&!Object.hasOwn(arities,t.name))fail(t,"未知函数 "+t.name);
+   const ar=f?f.params.length:arities[t.name],n=t.args.length;
+   const [lo,hi]=Array.isArray(ar)?ar:[ar,ar];
+   if(n<lo||n>hi)fail(t,t.name+" 需要 "+lo+(hi===lo?"":" 至 "+hi)+" 个参数");
+   const args=t.args.map(a=>value(a,e));
+   if(!f)return builtin(t,args);
+   if(++depth>100)fail(t,"递归调用超过 100 层");
+   const local=child(root);
+   f.params.forEach((p,i)=>bind(t,local,p.name,args[i],p.type));
+   const r=block(f.body,local);
+   depth--;
+   return requireType(f,r?r.value:null,f.result)
+  }
+  function value(t,e){
+   tick(t);
+   switch(t.kind){
+    case "name":return find(t,e).value;
+    case "literal":return t.type==="Float"?new FloatVal(t.value):bounded(t,t.value);
+    case "array":return bounded(t,t.values.map(x=>value(x,e)));
+    case "object":return bounded(t,new Map(t.fields.map(x=>[x.name,value(x.value,e)])));
+    case "call":return call(t,e);
+    case "field":case "index":{
+     const target=value(t.base,e),key=t.kind==="field"?t.name:value(t.key,e);
+     if(target instanceof Map){
+      requireType(t,key,"String");if(!target.has(key))fail(t,"对象没有字段 "+key);return target.get(key)
+     }
+     if(t.kind==="field")fail(t,"只有 Object 支持字段访问");
+     const xs=typeof target==="string"?Array.from(target):requireType(t,target,"Array");
+     requireType(t,key,"Int");
+     if(key<0||key>=xs.length)fail(t,"索引越界 "+key+"，长度为 "+xs.length);return xs[key]
+    }
+    case "unary":{
+     const a=value(t.arg,e);return t.op==="!"?!bool(t,a):num(t,-numeric(t,a),a instanceof FloatVal)
+    }
+    case "binary":{
+     const a=value(t.left,e);
+     if(t.op==="&&")return bool(t,a)&&bool(t,value(t.right,e));
+     if(t.op==="||")return bool(t,a)||bool(t,value(t.right,e));
+     return bin(t,a,value(t.right,e))
+    }
+   }
+   fail(t,"未知表达式")
+  }
+
+
+  function discover(t,e){
+   const space=seq(t,value(t.values,e));
+   let winner,score,count=0;
+   for(const x of space){
+    tick(t);
+    const scope=child(e);
+    bind(t,scope,t.item,x);
+    if(t.where&&!bool(t.where,value(t.where,scope)))continue;
+    const v=value(t.score,scope);numeric(t.score,v);
+    if(count===0||(t.goal==="minimize"?raw(v)<raw(score):raw(v)>raw(score))){
+     winner=x;score=v
+    }
+    count++
+   }
+   if(!count)fail(t,"没有符合约束的候选项");
+   const result=bounded(t,new Map([["value",winner],["score",score],["checked",space.length],["feasible",count]]));
+   bind(t,e,t.name,result,"Object");
+   if(traces.length<50)traces.push({name:t.name,goal:t.goal,checked:space.length,feasible:count,score:raw(score)})
+  }
+  function block(nodes,e){
+   for(const t of nodes){
+    tick(t);
+    switch(t.kind){
+     case "fn":break;
+     case "let":{
+      const x=value(t.value,e);bind(t,e,t.name,x,t.type||type(x));break
+     }
+     case "assign":{
+      const slot=find(t,e);
+      slot.value=requireType(t,value(t.value,e),slot.kind);break
+     }
+     case "expr":value(t.value,e);break;
+     case "return":return {kind:"return",value:t.value?value(t.value,e):null};
+     case "break":case "continue":return {kind:t.kind};
+     case "if":{
+      const signal=block(bool(t.test,value(t.test,e))?t.yes:t.no,child(e));
+      if(signal)return signal;break
+     }
+     case "while":{
+      while(bool(t.test,value(t.test,e))){
+       tick(t);let s=block(t.body,child(e));
+       if(s?.kind==="return")return s;
+       if(s?.kind==="break")break
+      }
+      break
+     }
+     case "for":{
+      for(const x of seq(t,value(t.values,e))){
+       tick(t);let local=child(e);bind(t,local,t.name,x);
+       const s=block(t.body,local);
+       if(s?.kind==="return")return s;
+       if(s?.kind==="break")break
+      }
+      break
+     }
+     case "discover":discover(t,e);break;
+     default:fail(t,"未知语句")
+    }
+   }
+  }
+  // The AST evaluator and PXVM share value semantics and standard functions.
+  if(ast===null)return {type,raw,bounded,tick,root,child,find,bind,bool,num,numeric,
+   FloatVal,requireType,seq,bin,builtin,arities,traces,
+   result:()=>({output,steps:initial-remaining,traces})};
+  try{
+   for(const t of ast.body)if(t.kind==="fn"){
+    if(functions.has(t.name)||Object.hasOwn(arities,t.name))fail(t,"重复函数名 "+t.name);
+    functions.set(t.name,t)
+   }
+   block(ast.body,root)
+  }catch(e){if(e instanceof RangeError)fail(here,"计算嵌套过深");throw e}
+  return {output,steps:initial-remaining,traces}
+ }
+ function run(src,opt){return execute(parse(src),opt)}
+ return {lex,parse,execute,run,diagnostic,PXError,version:"1.6.0",runtime:opt=>execute(null,opt),TYPES,fail}
+}
+if(typeof module!=="undefined")module.exports=ProjectX();
+
+
+"use strict";
+// Project X VM 1.6.0 • PXB format 1 • both Node and browser.
+function PXMachine(P) {
+ const {fail,TYPES}=P, arities=P.runtime().arities;
+ const OPS="CONST LOAD BIND STORE POP DUP ARRAY RECORD FIELD INDEX NEG NOT BOOL BIN JMP JFALSE JTRUE ENTER LEAVE CALL RETURN ITER SEARCH NEXT SCORE CLOSE FINISH HALT".split(" ");
+ const binaries="+ - * / % == != < > <= >= in".split(" ");
+ const name=s=>typeof s==="string"&&/^[\p{L}_][\p{L}\p{M}_0-9]*$/u.test(s);
+ const okArity=(n,a)=>Array.isArray(a)?n>=a[0]&&n<=a[1]:n===a;
+ const scalar=t=>t==="Int"||t==="Float";
+ const blank={line:1,col:1};
+ function check(ast){
+  const funcs=new Map(),globals=new Map();
+  for(const f of ast.body)if(f.kind==="fn"){
+   if(Object.hasOwn(arities,f.name))fail(f,"重复函数名 "+f.name);
+   funcs.set(f.name,f)
+  }
+  function lookup(t,scope){
+   for(let i=scope.length-1;i>=0;--i)if(scope[i].has(t.name))return scope[i].get(t.name);
+   fail(t,"未声明变量 "+t.name)
+  }
+  function assertType(t,want,got){
+   if(want&&want!=="Any"&&got!=="Any"&&want!==got)fail(t,"需要 "+want+"，实际为 "+got)
+  }
+  function number(t,k){if(k!=="Any"&&!scalar(k))fail(t,"需要 Int 或 Float，实际为 "+k)}
+  function expr(t,s){
+   switch(t.kind){
+    case "literal":return t.type;
+    case "name":return lookup(t,s);
+    case "array":for(const a of t.values)expr(a,s);return "Array";
+    case "object":for(const a of t.fields)expr(a.value,s);return "Object";
+    case "field":assertType(t,"Object",expr(t.base,s));return "Any";
+    case "index":expr(t.base,s);expr(t.key,s);return "Any";
+    case "call":{
+     const f=funcs.get(t.name),n=t.args.length;
+     if(!f&&!Object.hasOwn(arities,t.name))fail(t,"未知函数 "+t.name);
+     if(!okArity(n,f?f.params.length:arities[t.name]))fail(t,t.name+" 参数数量错误");
+     t.args.forEach((v,i)=>assertType(t,f?.params[i].type,expr(v,s)));
+     if(f)return f.result;
+     return ({print:"Null",assert:"Null",len:"Int",int:"Int",float:"Float",str:"String",type:"String",keys:"Array",
+      sort:"Array",push:"Array",range:"Array",set:"Set",intersect:"Set",difference:"Set",union:"Set",mean:"Float",
+      sqrt:"Float",pow:"Float",sin:"Float",cos:"Float",log:"Float",round:"Float"})[t.name]||"Any"
+    }
+    case "unary":{
+     const k=expr(t.arg,s);if(t.op==="!")assertType(t,"Bool",k);else number(t,k);return k
+    }
+    case "binary":{
+     const a=expr(t.left,s);
+     if(short(t))return "Bool";
+     const b=expr(t.right,s);
+     if(["&&","||"].includes(t.op)){assertType(t,"Bool",a);assertType(t,"Bool",b);return "Bool"}
+     if(["==","!=","in","<","<=",">",">="].includes(t.op))return "Bool";
+     if(t.op==="+"&&(a==="Any"||b==="Any"))return "Any";
+     if(t.op==="+"&&a===b&&["Array","String"].includes(a))return a;
+     number(t,a);number(t,b);
+     if(t.op==="/"||a==="Float"||b==="Float")return "Float";
+     return a==="Any"||b==="Any"?"Any":"Int"
+    }
+   }
+  }
+  function walk(body,s,ret){
+   for(const t of body){
+    const current=s.at(-1);
+    if(t.kind==="let"||t.kind==="discover"){
+     if(current.has(t.name))fail(t,"重复声明 "+t.name);
+     if(t.kind==="let"){
+      const k=expr(t.value,s);assertType(t,t.type,k);current.set(t.name,t.type||k)
+     }else{
+      expr(t.values,s);const sub=[...s,new Map([[t.item,"Any"]])];
+      if(t.where)assertType(t.where,"Bool",expr(t.where,sub));
+      number(t.score,expr(t.score,sub));current.set(t.name,"Object")
+     }
+    }else if(t.kind==="assign")assertType(t,lookup(t,s),expr(t.value,s));
+    else if(t.kind==="return")assertType(t,ret,t.value?expr(t.value,s):"Null");
+    else if(t.kind==="expr")expr(t.value,s);
+    else if(t.kind==="if"||t.kind==="while"){
+     assertType(t.test,"Bool",expr(t.test,s));
+     walk(t.yes||t.body,[...s,new Map()],ret);
+     if(t.no)walk(t.no,[...s,new Map()],ret)
+    }else if(t.kind==="for"){
+     expr(t.values,s);walk(t.body,[...s,new Map([[t.name,"Any"]])],ret)
+    }
+   }
+  }
+  walk(ast.body,[globals],null);
+  for(const f of funcs.values())walk(f.body,[globals,new Map(f.params.map(x=>[x.name,x.type]))],f.result)
+ }
+ function short(t){
+  return t.left.kind==="literal"&&((t.left.value===true&&t.op==="||")||(t.left.value===false&&t.op==="&&"))
+ }
+ function compile(src){
+  try{return compileUnit(src)}
+  catch(e){if(e instanceof RangeError)fail(blank,"编译表达式嵌套过深");throw e}
+ }
+ function compileUnit(src){
+  return compileTree(P.parse(src))
+ }
+ function compileTree(ast){
+  check(ast);
+  const code=[],funcs=[];
+  let level=0,loops=[];
+  function emit(t,op,arg=null){
+   code.push({op,arg,line:t.line,col:t.col});return code.length-1
+  }
+  function patch(j){code[j].arg=code.length}
+  function expr(t){
+   switch(t.kind){
+    case "literal":emit(t,"CONST",[t.type,t.value]);break;
+    case "name":emit(t,"LOAD",t.name);break;
+    case "array":t.values.forEach(expr);emit(t,"ARRAY",t.values.length);break;
+    case "object":t.fields.forEach(x=>expr(x.value));emit(t,"RECORD",t.fields.map(x=>x.name));break;
+    case "index":expr(t.base);expr(t.key);emit(t,"INDEX");break;
+    case "field":expr(t.base);emit(t,"FIELD",t.name);break;
+    case "call":t.args.forEach(expr);emit(t,"CALL",[t.name,t.args.length]);break;
+    case "unary":expr(t.arg);emit(t,t.op==="!"?"NOT":"NEG");break;
+    case "binary":{
+     expr(t.left);
+     if(short(t))break;
+     if(t.op==="&&"||t.op==="||"){
+      emit(t,"DUP");const j=emit(t,t.op==="&&"?"JFALSE":"JTRUE");emit(t,"POP");
+      expr(t.right);emit(t,"BOOL");patch(j)
+     }else{expr(t.right);emit(t,"BIN",t.op)}
+     break
+    }
+    default:fail(t,"无法编译表达式")
+   }
+  }
+  function enter(t){emit(t,"ENTER");level++}
+  function leave(t){emit(t,"LEAVE");level--}
+  function loop(t){
+   const it=t.kind!=="while",search=t.kind==="discover";
+   if(it){expr(t.values);emit(t,search?"SEARCH":"ITER",search?[t.name,t.goal]:null)}
+   const head=code.length,ctx={head,level,exits:[]};
+   if(!it)expr(t.test);
+   ctx.exits.push(emit(it?t:t.test,it?"NEXT":"JFALSE"));
+   loops.push(ctx);enter(t);
+   if(it)emit(t,"BIND",[search?t.item:t.name,"Any"]);
+   if(search){
+    let skip;
+    if(t.where){expr(t.where);skip=emit(t.where,"JFALSE")}
+    expr(t.score);emit(t.score,"SCORE");
+    if(t.where)patch(skip)
+   }else body(t.body);
+   leave(t);emit(t,"JMP",head);ctx.exits.forEach(patch);loops.pop();
+   if(it)emit(t,search?"FINISH":"CLOSE")
+  }
+  function body(stmts){
+   for(const t of stmts)switch(t.kind){
+    case "fn":break;
+    case "let":expr(t.value);emit(t,"BIND",[t.name,t.type]);break;
+    case "assign":expr(t.value);emit(t,"STORE",t.name);break;
+    case "expr":expr(t.value);emit(t,"POP");break;
+    case "if":{
+     expr(t.test);const j=emit(t.test,"JFALSE");
+     enter(t);body(t.yes);leave(t);
+     const end=emit(t,"JMP");patch(j);
+     if(t.no.length){enter(t);body(t.no);leave(t)}
+     patch(end);break
+    }
+    case "for":case "while":case "discover":loop(t);break;
+    case "break":case "continue":{
+     const l=loops.at(-1);
+     for(let i=l.level;i<level;i++)emit(t,"LEAVE");
+     if(t.kind==="break")l.exits.push(emit(t,"JMP"));else emit(t,"JMP",l.head);
+     break
+    }
+    case "return":if(t.value)expr(t.value);else emit(t,"CONST",["Null",null]);emit(t,"RETURN");break;
+    default:fail(t,"无法编译语句")
+   }
+  }
+  function unit(t,main){
+   const f={name:main?"@main":t.name,entry:code.length,params:main?[]:t.params.map(p=>[p.name,p.type]),
+     result:main?"Null":t.result,line:t.line,col:t.col};
+   funcs.push(f);body(t.body);
+   if(main)emit(t,"HALT");else{emit(t,"CONST",["Null",null]);emit(t,"RETURN")}
+   f.end=code.length
+  }
+  unit({...blank,body:ast.body},true);
+  for(const f of ast.body)if(f.kind==="fn")unit(f,false);
+  const mod={funcs,code};
+  verify(mod);
+  return mod
+ }
+
+
+ const valid=(x,m,t=blank)=>{if(!x)fail(t,"PXB "+m)};
+ const integer=(x,low,high)=>Number.isInteger(x)&&x>=low&&x<=high;
+ const loc=o=>o&&integer(o.line,1,131073)&&integer(o.col,1,131073);
+ const pair=a=>Array.isArray(a)&&a.length===2;
+ const identifier=a=>name(a)&&a.length<=131072;
+ function literal(a){
+  if(!pair(a))return false;
+  const [k,v]=a;
+  return k==="Null"?v===null:k==="Int"?Number.isSafeInteger(v):k==="Float"?Number.isFinite(v):
+         k==="Bool"?typeof v==="boolean":k==="String"?typeof v==="string"&&v.length<=20000:false
+ }
+ function verify(mod){
+  const {funcs,code}=mod;
+  valid(Array.isArray(funcs)&&integer(funcs.length,1,6000)&&Array.isArray(code)&&integer(code.length,1,100000),"段长度错误");
+  const names=new Map();
+  let start=0;
+  for(const f of funcs){
+   valid(loc(f)&&f.entry===start&&integer(f.end,start+1,code.length)&&Array.isArray(f.params)&&TYPES.includes(f.result),"函数表错误");
+   valid(start===0?(f.name==="@main"&&f.result==="Null"&&!f.params.length):(identifier(f.name)&&!names.has(f.name)&&!Object.hasOwn(arities,f.name)),"函数名错误");
+   valid(f.params.length<=4096&&f.params.every(p=>pair(p)&&identifier(p[0])&&TYPES.includes(p[1]))&&new Set(f.params.map(x=>x[0])).size===f.params.length,"参数表错误");
+   names.set(f.name,f);start=f.end
+  }
+  valid(start===code.length,"代码未完全分段");
+  const used=new Set();
+  let peak=0;
+  for(const f of funcs){
+   const main=f.entry===0,from=f.entry,to=f.end;
+   for(let i=from;i<to;i++){
+    const t=code[i];
+    valid(loc(t)&&OPS.includes(t.op),"无效指令 #"+i);
+    const {arg:a,op}=t;
+    let good=a===null;
+    switch(op){
+     case "CONST":good=literal(a);break;
+     case "BIND":good=pair(a)&&identifier(a[0])&&(a[1]===null||TYPES.includes(a[1]));break;
+     case "SEARCH":good=pair(a)&&identifier(a[0])&&["minimize","maximize"].includes(a[1]);break;
+     case "FIELD":case "LOAD":case "STORE":good=identifier(a);break;
+     case "BIN":good=binaries.includes(a);break;
+     case "ARRAY":good=integer(a,0,20000);break;
+     case "RECORD":good=Array.isArray(a)&&a.length<=20000&&a.every(identifier)&&new Set(a).size===a.length;break;
+     case "JMP":case "JFALSE":case "JTRUE":case "NEXT":good=integer(a,from,to-1);break;
+     case "CALL":good=pair(a)&&identifier(a[0])&&integer(a[1],0,4096)&&
+       (names.has(a[0])?a[1]===names.get(a[0]).params.length:Object.hasOwn(arities,a[0])&&okArity(a[1],arities[a[0]]));break;
+     case "RETURN":good=good&&!main;break;
+     case "HALT":good=good&&main;break
+    }
+    valid(good,"非法操作数 #"+i+" "+op,t)
+   }
+   valid(code[to-1].op===(main?"HALT":"RETURN"),"缺少结束指令");
+   const states=new Map(),q=[];
+   function send(pc,h,scope,it){
+    valid(pc>=from&&pc<to&&h>=0&&h<=20000&&scope>=0&&scope<=512&&it.length<=128,"非法控制流 #"+pc,code[pc]||blank);
+    const key=h+"/"+scope+"/"+it;
+    if(states.has(pc)){valid(states.get(pc)===key,"分支合并状态不一致 #"+pc,code[pc]);return}
+    peak=Math.max(peak,h);states.set(pc,key);q.push([pc,h,scope,it])
+   }
+   send(from,0,0,"");
+   while(q.length){
+    let [pc,h,s,it]=q.pop();used.add(pc);
+    const t=code[pc],{op,arg:a}=t;
+    function take(n){valid(h>=n,"栈下溢 #"+pc,t);h-=n}
+    switch(op){
+     case "CONST":case "LOAD":h++;break;
+     case "POP":case "STORE":case "BIND":take(1);break;
+     case "DUP":take(1);h+=2;break;
+     case "FIELD":case "NEG":case "NOT":case "BOOL":take(1);h++;break;
+     case "BIN":case "INDEX":take(2);h++;break;
+     case "CALL":take(a[1]);h++;break;
+     case "ARRAY":take(a);h++;break;
+     case "RECORD":take(a.length);h++;break;
+     case "ENTER":s++;break;
+     case "LEAVE":s--;break;
+     case "JMP":send(a,h,s,it);continue;
+     case "JFALSE":case "JTRUE":take(1);send(a,h,s,it);break;
+     case "ITER":case "SEARCH":take(1);it+=op==="ITER"?"I":"Q";break;
+     case "NEXT":valid(it.length,"NEXT 缺少迭代器",t);send(a,h,s,it);h++;break;
+     case "CLOSE":case "FINISH":valid(it.endsWith(op==="CLOSE"?"I":"Q"),"迭代类型不匹配",t);it=it.slice(0,-1);break;
+     case "SCORE":valid(it.endsWith("Q"),"SCORE 缺少搜索上下文",t);take(1);break;
+     case "RETURN":valid(h===1,"返回值栈高度错误",t);continue;
+     case "HALT":valid(h===0&&s===0&&!it,"主程序结束时仍有未清理状态",t);continue
+    }
+    send(pc+1,h,s,it)
+   }
+  }
+  return {functions:funcs.length-1,instructions:code.length,reachable:used.size,peak}
+ }
+ // Header: PXBC, version 1, zero flags, metadata bytes, instruction count, CRC-32.
+ function crc(bytes){
+  let v=0xffffffff;
+  for(const byte of bytes){v^=byte;for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0)}
+  return (v^0xffffffff)>>>0
+ }
+ function encode(mod){
+  verify(mod);
+  const pool=[],index=new Map(),refs=[];
+  for(const t of mod.code){
+   const key=JSON.stringify(t.arg);
+   if(!index.has(key)){index.set(key,pool.length);pool.push(t.arg)}
+   refs.push(index.get(key))
+  }
+  const meta=new TextEncoder().encode(JSON.stringify({funcs:mod.funcs,pool}));
+  valid(meta.length<=4194304,"元数据过大");
+  const bytes=new Uint8Array(20+meta.length+mod.code.length*16),view=new DataView(bytes.buffer);
+  const put=(p,n)=>view.setUint32(p,n,true);
+  bytes.set([80,88,66,67,1,0,0,0]);put(8,meta.length);put(12,refs.length);bytes.set(meta,20);
+  mod.code.forEach((t,i)=>{
+   const at=20+meta.length+i*16;
+   put(at,OPS.indexOf(t.op));put(at+4,refs[i]);put(at+8,t.line);put(at+12,t.col)
+  });
+  put(16,crc(bytes.subarray(20)));
+  return bytes
+ }
+ function decode(bytes){
+  valid(bytes instanceof Uint8Array&&bytes.length>=20&&bytes.length<=5800000,"文件长度错误");
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),get=p=>view.getUint32(p,true);
+  valid(get(0)===0x43425850,"文件标识错误");valid(get(4)===1,"版本或标志不兼容");
+  const size=get(8),n=get(12);
+  valid(size<=4194304&&n>0&&n<=100000&&20+size+16*n===bytes.length,"段长度错误");
+  valid(crc(bytes.subarray(20))===get(16),"CRC 校验失败");
+  let meta;
+  try{meta=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(20,20+size)))}
+  catch{fail(blank,"PXB 元数据损坏")}
+  valid(meta&&Array.isArray(meta.pool)&&meta.pool.length<=n,"操作数池错误");
+  const code=[],sizes=new Map();
+  let expanded=0;
+  for(let i=0;i<n;i++){
+   const p=20+size+16*i,id=get(p),idx=get(p+4);
+   valid(id<OPS.length&&idx<meta.pool.length,"指令或池索引错误 #"+i);
+   // Bound repeated references before checking records or printing disassembly.
+   if(!sizes.has(idx)){
+    try{sizes.set(idx,JSON.stringify(meta.pool[idx]).length)}
+    catch{fail(blank,"PXB 操作数嵌套过深")}
+   }
+   expanded+=sizes.get(idx);
+   valid(expanded<=8000000,"展开后的操作数过大");
+   code.push({op:OPS[id],arg:meta.pool[idx],line:get(p+8),col:get(p+12)})
+  }
+  const mod={funcs:meta.funcs,code};
+  verify(mod);return mod
+ }
+
+
+ function execute(mod,opt={}){
+  verify(mod);return dispatch(mod,opt)
+ }
+ // Own the decoded data. Do not cache externally mutable modules.
+ function prepare(bytes){
+  const mod=decode(bytes);
+  for(const f of mod.funcs){
+   for(const p of f.params)Object.freeze(p);
+   Object.freeze(f.params);Object.freeze(f)
+  }
+  for(const t of mod.code){if(Array.isArray(t.arg))Object.freeze(t.arg);Object.freeze(t)}
+  const functions=new Map(mod.funcs.map(f=>[f.name,f]));
+  const targets=mod.code.map(t=>t.op==="CALL"?functions.get(t.arg[0]):undefined);
+  return (opt={})=>dispatch(mod,opt,targets)
+ }
+ function popArgs(stack,count){
+  if(count===0)return [];
+  if(count===1)return [stack.pop()];
+  if(count===2){const b=stack.pop();return [stack.pop(),b]}
+  return stack.splice(stack.length-count,count)
+ }
+ function dispatch(mod,opt,targets){
+  const rt=P.runtime(opt),{root,child,requireType,find,bind,numeric,num,FloatVal,raw,bounded,tick}=rt;
+  const byName=targets?null:new Map(mod.funcs.map(f=>[f.name,f]));
+  function frame(fn,env){return {fn,env,pc:fn.entry,stack:[],iters:[]}}
+  let f=frame(mod.funcs[0],root),calls=[],ops=0,peak=0,maxDepth=0;
+  for(;;){
+   const pc=f.pc++,t=mod.code[pc],{op,arg:a}=t,S=f.stack,env=f.env;
+   peak=Math.max(peak,S.length);tick(t);ops++;
+   if(opt.trace)opt.trace({pc,op,fn:f.fn.name,line:t.line,height:S.length,depth:calls.length});
+   switch(op){
+    case "HALT":return {...rt.result(),instructions:ops,peak,maxDepth};
+    case "CONST":S.push(a[0]==="Float"?new FloatVal(a[1]):bounded(t,a[1]));break;
+    case "LOAD":S.push(find(t,env,a).value);break;
+    case "STORE":{
+     const slot=find(t,env,a);slot.value=requireType(t,S.pop(),slot.kind);break
+    }
+    case "BIND":{const v=S.pop();bind(t,env,a[0],v,a[1]||rt.type(v));break}
+    case "ENTER":f.env=child(env);break;
+    case "LEAVE":f.env=env.parent;break;
+    case "DUP":S.push(S[S.length-1]);break;
+    case "POP":S.pop();break;
+    case "ARRAY":S.push(bounded(t,S.splice(S.length-a,a)));break;
+    case "RECORD":{
+     const values=S.splice(S.length-a.length,a.length);
+     S.push(bounded(t,new Map(a.map((k,i)=>[k,values[i]]))));break
+    }
+    case "INDEX":case "FIELD":{
+     const k=op==="FIELD"?a:S.pop(),v=S.pop();
+     if(v instanceof Map){
+      requireType(t,k,"String");if(!v.has(k))fail(t,"对象没有字段 "+k);S.push(v.get(k))
+     }else{
+      if(op==="FIELD")fail(t,"只有 Object 支持字段访问");
+      requireType(t,k,"Int");
+      const xs=typeof v==="string"?Array.from(v):requireType(t,v,"Array");
+      if(k<0||k>=xs.length)fail(t,"索引越界 "+k+"，长度为 "+xs.length);
+      S.push(xs[k])
+     }
+     break
+    }
+    case "NEG":{const v=S.pop();S.push(num(t,-numeric(t,v),v instanceof FloatVal));break}
+    case "NOT":S.push(!rt.bool(t,S.pop()));break;
+    case "BOOL":rt.bool(t,S[S.length-1]);break;
+    case "BIN":{const b=S.pop(),v=S.pop();S.push(rt.bin(t,v,b,a));break}
+    case "JMP":f.pc=a;break;
+    case "JTRUE":case "JFALSE":if(rt.bool(t,S.pop())===(op==="JTRUE"))f.pc=a;break;
+    case "CALL":{
+     const k=a[0],n=a[1],fn=targets?targets[pc]:byName.get(k);
+     if(!fn){S.push(rt.builtin(t,popArgs(S,n),k));break}
+     if(calls.length>=100)fail(t,"递归调用超过 100 层");
+     const local=child(root);
+     const base=S.length-n;
+     for(let i=0;i<n;i++){
+      const p=fn.params[i];bind(t,local,p[0],S[base+i],p[1])
+     }
+     S.length=base;
+     calls.push(f);maxDepth=Math.max(maxDepth,calls.length);f=frame(fn,local);break
+    }
+    case "RETURN":{
+     const ret=requireType(f.fn,S.pop(),f.fn.result);
+     f=calls.pop();f.stack.push(ret);break
+    }
+    case "ITER":case "SEARCH":
+     f.iters.push({seq:rt.seq(t,S.pop()),at:0,query:a,count:0});break;
+    case "NEXT":{
+     const r=f.iters[f.iters.length-1];
+     if(r.at===r.seq.length)f.pc=a;
+     else S.push(r.seq[r.at++]);
+     break
+    }
+    case "SCORE":{
+     const r=f.iters[f.iters.length-1],v=S.pop(),x=numeric(t,v);
+     valid(r.at>0&&r.at!==r.scored,"重复或越序评分",t);r.scored=r.at;
+     if(!r.count||(r.query[1]==="minimize"?x<raw(r.best):x>raw(r.best))){
+      r.best=v;r.winner=r.seq[r.at-1]
+     }
+     r.count++;break
+    }
+    case "CLOSE":f.iters.pop();break;
+    case "FINISH":{
+     const r=f.iters.pop(),[name,goal]=r.query,checked=r.seq.length,feasible=r.count;
+     if(!feasible)fail(t,"没有符合约束的候选项");
+     const obj=bounded(t,new Map([["value",r.winner],["score",r.best],["checked",checked],["feasible",feasible]]));
+     bind(t,env,name,obj,"Object");
+     if(rt.traces.length<50)rt.traces.push({name,goal,checked,feasible,score:raw(r.best)});
+     break
+    }
+   }
+  }
+ }
+ function disassemble(m){
+  verify(m);
+  let lines=[];
+  for(const f of m.funcs){
+   lines.push("["+f.name+"] "+f.params.map(([n,k])=>n+":"+k).join(", ")+" -> "+f.result);
+   for(let i=f.entry;i<f.end;i++){
+    const t=m.code[i];
+    lines.push(String(i).padStart(5,"0")+"  "+(t.line+":"+t.col).padEnd(10)+t.op.padEnd(10)+(t.arg===null?"":JSON.stringify(t.arg)))
+   }
+  }
+  return lines.join("\n")
+ }
+ return {OPS,prepare,compileTree,compile,verify,encode,decode,execute,disassemble,check,run:(s,o)=>execute(compile(s),o),load:(bytes,o)=>execute(decode(bytes),o)}
+}
+if(typeof module!=="undefined")module.exports=PXMachine(require("./px-core"));
+
+
+"use strict";
+// Host bridge. Only the bundled Project X emitter runs during compilation.
+function PXWasm(P,V,backend,source) {
+ const ast=P.parse(source);
+ V.verify(V.compileTree(ast));
+ const functions=ast.body.map(f=>{
+  if(f.kind!=="fn")P.fail(f,"Wasm 只允许函数定义");
+  const ops=[];
+  function visit(n) {
+   let a=n.name||"",b="";
+   if(n.kind==="literal"){
+    a=n.type;
+    if(a==="Bool")b=n.value;
+    else if(a==="Float"||a==="Int"){
+     const data=new DataView(new ArrayBuffer(8));data.setFloat64(0,n.value,true);
+     b=Array.from(new Uint8Array(data.buffer))
+    }else P.fail(n,"Wasm 只支持标量")
+   }
+   if(n.kind==="binary"||n.kind==="unary")a=n.op;
+   if(n.kind==="let")b=n.type||"";
+   if(n.kind==="call")b=n.args.length;
+   ops.push([n.kind,n.line,a,b]);
+   switch(n.kind){
+    case "name":case "literal":case "break":case "continue":break;
+    case "call":n.args.forEach(visit);break;
+    case "binary":visit(n.left);visit(n.right);break;
+    case "unary":visit(n.arg);break;
+    case "if":visit(n.test);block(n.yes);block(n.no||[]);break;
+    case "while":visit(n.test);block(n.body);break;
+    case "let":case "return":case "assign":case "expr":
+     if(!n.value)P.fail(n,"需要返回标量");
+     visit(n.value);break;
+    default:P.fail(n,"Wasm 不支持 "+n.kind)
+   }
+  }
+  function block(list){list.forEach(visit);ops.push(["end",f.line,"",""])}
+  block(f.body);
+  return {name:f.name,params:f.params.map(p=>[p.name,p.type]),result:f.result,line:f.line,ops}
+ });
+ const {output}=V.execute(V.compile(backend),{steps:16000000,grants:{functions}});
+ const data=JSON.parse(output[0]);
+ if(output.length!==1||!Array.isArray(data)||!data.every(x=>Number.isInteger(x)&&x>=0&&x<=255))throw Error("Wasm 编译输出错误");
+ const bytes=Uint8Array.from(data),mod=new WebAssembly.Module(bytes);
+ if(WebAssembly.Module.imports(mod).length)throw Error("Wasm 生成器不允许导入宿主函数");
+ const k=functions.find(f=>f.name==="kernel");
+ return {bytes,mod,argument:k.params[0][1],result:k.result}
+}
+if(typeof module!=="undefined")module.exports=PXWasm;
+
+const appTemplate="\u003c!doctype html>\n\u003chtml lang=\"zh-CN\">\u003chead>\n\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>Project X · 离线计算\u003c/title>\n\u003cstyle>\n*{box-sizing:border-box}body{margin:0;background:#f0f5f5;color:#133640;font:15px/1.6 system-ui,\"Microsoft Yahei\",sans-serif}\nmain{max-width:820px;margin:6vh auto;padding:18px}header,form,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}\nb{font:700 18px system-ui}i{padding:3px 11px;border-radius:10px;background:#074f4c;color:#b3f8d4;font:700 22px monospace}\nsmall{font-size:13px;color:#526e76}header small{margin-left:auto}section{background:white;border:1px solid #d8e2e4;border-radius:18px;padding:clamp(14px,4vw,30px);margin:22px 0 14px}\nh1{font-size:21px;letter-spacing:-.4px;margin:0 0 6px}p{margin:0 0 16px;color:#546e75}\nform{margin:10px 0 18px}input,button{padding:12px;border-radius:9px;border:1px solid #bdcfd0;font:inherit}\ninput{flex:1;min-width:140px;color:#143c46;font-family:monospace}button{background:#056e60;color:white;cursor:pointer;padding:10px 22px}\nbutton:hover{background:#095448}table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums;table-layout:fixed}\ntd,th{padding:9px 12px;border-bottom:1px solid #e2e9eb;overflow-wrap:anywhere}th{background:#f3f7f8;font-size:13px;color:#44666c}th:first-child{width:54px}\ntd:first-child{color:#617d80}td:last-child{font-weight:600;color:#00705c}td.warn,#error{color:#ae4719}\n#status{margin:0 0 10px;color:#416465;font-size:14px}footer{color:#546e75;font-size:13px}code{color:#00675e}\n\u003c/style>\u003c/head>\n\u003cbody>\u003cmain>\u003cheader>\u003ci>X\u003c/i>\u003cb>Project X\u003c/b>\u003csmall>离线应用　/　WebAssembly\u003c/small>\u003c/header>\n\u003csection>\u003ch1 id=\"title\">数值计算\u003c/h1>\u003cp id=\"hint\">一次可输入 1 至 32 个数值，用逗号或空格分隔。\u003c/p>\n\u003cform id=\"form\">\u003cinput id=\"values\" aria-label=\"待计算的数值\" maxlength=\"800\" autocomplete=\"off\" required>\u003cbutton>计算\u003c/button>\u003c/form>\n\u003cdiv role=\"alert\" id=\"error\">\u003c/div>\u003cdiv id=\"status\" aria-live=\"polite\">\u003c/div>\n\u003ctable>\u003cthead>\u003ctr>\u003cth>序号\u003c/th>\u003cth>输入\u003c/th>\u003cth id=\"label\">返回值\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody id=\"rows\">\u003c/tbody>\u003c/table>\u003c/section>\n\u003cfooter>Project X 1.6　·　\u003ccode id=\"type\">\u003c/code>　·　\u003cspan id=\"size\">\u003c/span> 字节　·　所有计算都在本机完成\u003c/footer>\u003c/main>\n\u003cscript>\n\"use strict\";\nconst app=/* PX_MODULE */,el=id=>document.getElementById(id);\nconst data=Uint8Array.from(app.bytes);\nel(\"size\").textContent=data.length;\nel(\"type\").textContent=\"kernel(\"+app.argument+\") → \"+app.result;\nel(\"values\").value=app.inputs.join(\", \");\nif(app.demo){\n el(\"title\").textContent=\"读数偏差检测\";\n el(\"hint\").textContent=\"标称值为 100，偏差超过 5% 才标记为超出范围。95 和 105 均在范围内。\";\n el(\"label\").textContent=\"判断结果\"\n}\nfunction clearResults(){\n el(\"rows\").textContent=\"\";el(\"error\").textContent=\"\";el(\"status\").textContent=\"\"\n}\nel(\"values\").oninput=clearResults;\nfunction run(){\n clearResults();\n try{\n  const list=el(\"values\").value.trim().split(/[\\s,，]+/);\n  if(list.length>32||list.some(x=>!/^[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?$/.test(x)||!Number.isFinite(+x)||app.argument===\"Int\"&&!Number.isSafeInteger(+x)))throw Error(\"请输入 1 至 32 个有效的 \"+app.argument+\" 数值。\");\n  const fn=new WebAssembly.Instance(new WebAssembly.Module(data)).exports.kernel;\n  const outputs=list.map(x=>{\n   try{return fn(+x)}catch{throw Error(\"输入 \"+x+\" 的计算中止，请检查数值范围、除数或执行上限。\")}\n  });\n  outputs.forEach((v,i)=>{\n   const row=el(\"rows\").insertRow();\n   row.insertCell().textContent=i+1;row.insertCell().textContent=list[i];\n   const cell=row.insertCell();\n   cell.textContent=app.demo?(v?\"超出范围\":\"范围内\"):app.result===\"Bool\"?String(!!v):v;\n   if(app.demo&&v)cell.className=\"warn\"\n  });\n  el(\"status\").textContent=\"已计算 \"+outputs.length+\" 组\"+(app.demo?\"　·　超出范围 \"+outputs.filter(Boolean).length+\" 组\":\"\")\n }catch(e){clearResults();el(\"error\").textContent=e.message}\n}\nel(\"form\").onsubmit=e=>{e.preventDefault();run()};\nrun()\n\u003c/script>\u003c/body>\u003c/html>\r\n";
+const wasmSource="# Project X • direct Wasm 1.0 backend. The host supplies checked prefix trees.\r\n# Item = [operation, line, operand, detail]. Numbers arrive as IEEE-754 bytes.\r\nlet defs = input(\"functions\")\r\nlet ops = []\r\nlet pos = 0\r\nlet code = []\r\nlet locals = []\r\nlet slots = []\r\nlet expected = \"\"\r\nlet row = 1\r\nfn require(ok,msg) { assert(ok,\"Wasm L\"+str(row)+\" \"+msg) }\r\nfn scalar(k) { return k in [\"Int\",\"Float\",\"Bool\"] }\r\nfn number(k) { require(k==\"Int\" || k==\"Float\",\"需要数值\") }\r\nfn same(a,b) { require(a==b,\"需要 \"+a+\"，得到 \"+b) }\r\nfn wasmType(k) {\r\n    require(scalar(k),\"请显式使用 Int、Float 或 Bool\")\r\n    if k==\"Bool\" { return 127 }\r\n    return 124\r\n}\r\nfn leb(n:Int)->Array {\r\n    let data = []\r\n    while n>=128 {\r\n        data = push(data,128+n%128)\r\n        n = int(n/128)\r\n    }\r\n    return push(data,n)\r\n}\r\nfn vec(data) { return leb(len(data))+data }\r\nfn section(id,data) { return [id]+vec(data) }\r\nfn emit(data) { code = code+data }\r\nfn take() {\r\n    let t = ops[pos]\r\n    pos = pos+1\r\n    row = t[1]\r\n    return t\r\n}\r\nfn lookup(name) {\r\n    for j in range(len(locals)-1,-1,-1) {\r\n        if locals[j][0]==name { return locals[j] }\r\n    }\r\n    require(false,\"未绑定 \"+name)\r\n    return []\r\n}\r\nfn bind(name,k) {\r\n    let id = len(slots)\r\n    slots = push(slots,wasmType(k))\r\n    locals = push(locals,[name,k,id])\r\n    return id\r\n}\r\nfn signature(f) {\r\n    let args = []\r\n    for p in f.params { args = push(args,wasmType(p[1])) }\r\n    return [96]+vec(args)+[1,wasmType(f.result)]\r\n}\r\nfn checked(k) {\r\n    if k==\"Int\" { emit([16,0]) } else { emit([16,1]) }\r\n    return k\r\n}\r\nfn call(t) {\r\n    let name = t[2]\r\n    for j in range(len(defs)) {\r\n        let f = defs[j]\r\n        if f.name==name {\r\n            require(len(f.params)==t[3],\"参数数量错误\")\r\n            for p in f.params { same(p[1],expr()) }\r\n            emit([16]+leb(j+3))\r\n            return f.result\r\n        }\r\n    }\r\n    require(name in [\"abs\",\"sqrt\",\"float\",\"int\"] && t[3]==1,\"不支持调用 \"+name)\r\n    let k = expr()\r\n    number(k)\r\n    if name==\"abs\" { emit([153]); return k }\r\n    if name==\"sqrt\" { emit([159]); return checked(\"Float\") }\r\n    if name==\"int\" { emit([157]); return checked(\"Int\") }\r\n    return \"Float\"\r\n}\r\nfn binary(op) {\r\n    let a = expr()\r\n    if op==\"&&\" || op==\"||\" {\r\n        same(\"Bool\",a)\r\n        emit([4,127])\r\n        if op==\"||\" { emit([65,1,5]) }\r\n        same(\"Bool\",expr())\r\n        if op==\"&&\" { emit([5,65,0]) }\r\n        emit([11])\r\n        return \"Bool\"\r\n    }\r\n    if op==\"%\" {\r\n        same(\"Int\",a)\r\n        emit([176])\r\n        same(\"Int\",expr())\r\n        emit([176,129,185])\r\n        return \"Int\"\r\n    }\r\n    let b = expr()\r\n    if a==\"Bool\" || b==\"Bool\" {\r\n        same(a,b)\r\n        require(op in [\"==\",\"!=\"],\"布尔运算无效\")\r\n        if op==\"==\" { emit([70]) } else { emit([71]) }\r\n        return \"Bool\"\r\n    }\r\n    number(a)\r\n    number(b)\r\n    let cmp = [\"==\",\"!=\",\"\u003c\",\">\",\"\u003c=\",\">=\"]\r\n    for j in range(len(cmp)) {\r\n        if op==cmp[j] { emit([97+j]); return \"Bool\" }\r\n    }\r\n    let arith = [\"+\",\"-\",\"*\",\"/\"]\r\n    for j in range(len(arith)) {\r\n        if op==arith[j] {\r\n            emit([160+j])\r\n            if a==\"Float\" || b==\"Float\" || op==\"/\" { return checked(\"Float\") }\r\n            return checked(\"Int\")\r\n        }\r\n    }\r\n    require(false,\"不支持 \"+op)\r\n    return \"\"\r\n}\r\nfn expr() {\r\n    let t = take()\r\n    let tag = t[0]\r\n    if tag==\"literal\" {\r\n        if t[2]==\"Bool\" {\r\n            if t[3] { emit([65,1]) } else { emit([65,0]) }\r\n        } else {\r\n            number(t[2])\r\n            emit([68]+t[3])\r\n        }\r\n        return t[2]\r\n    }\r\n    if tag==\"name\" {\r\n        let item = lookup(t[2])\r\n        emit([32]+leb(item[2]))\r\n        return item[1]\r\n    }\r\n    if tag==\"call\" { return call(t) }\r\n    if tag==\"unary\" {\r\n        let k = expr()\r\n        if t[2]==\"!\" { same(\"Bool\",k); emit([69]) }\r\n        else { number(k); emit([154]); if k==\"Int\" { checked(k) } }\r\n        return k\r\n    }\r\n    if tag==\"binary\" { return binary(t[2]) }\r\n    require(false,\"不支持表达式 \"+tag)\r\n    return \"\"\r\n}\r\nfn block(loopDepth) {\r\n    let saved = locals\r\n    let done = false\r\n    while true {\r\n        let t = take()\r\n        let tag = t[0]\r\n        if tag==\"end\" { locals=saved; return done }\r\n        if tag==\"if\" {\r\n            same(\"Bool\",expr())\r\n            emit([4,64])\r\n            let yes = block(loopDepth+1)\r\n            emit([5])\r\n            let no = block(loopDepth+1)\r\n            emit([11])\r\n            if yes && no { done=true }\r\n        } else if tag==\"while\" {\r\n            emit([2,64,3,64,16,2])\r\n            same(\"Bool\",expr())\r\n            emit([69,13,1])\r\n            block(0)\r\n            emit([12,0,11,11])\r\n        } else if tag==\"continue\" || tag==\"break\" {\r\n            require(loopDepth>=0,\"不在循环内\")\r\n            let depth = loopDepth\r\n            if tag==\"break\" { depth=depth+1 }\r\n            emit([12]+leb(depth))\r\n        } else if tag==\"return\" {\r\n            same(expected,expr())\r\n            emit([35,1,65,1,107,36,1,15])\r\n            done=true\r\n        } else if tag==\"assign\" {\r\n            let item = lookup(t[2])\r\n            same(item[1],expr())\r\n            emit([33]+leb(item[2]))\r\n        } else if tag==\"let\" {\r\n            let k = expr()\r\n            if t[3]!=\"\" { same(t[3],k) }\r\n            let id = bind(t[2],k)\r\n            emit([33]+leb(id))\r\n        } else if tag==\"expr\" {\r\n            expr()\r\n            emit([26])\r\n        } else { require(false,\"不支持语句 \"+tag) }\r\n    }\r\n}\r\nfn compile(f) {\r\n    ops=f.ops\r\n    pos=0\r\n    slots=[]\r\n    locals=[]\r\n    expected=f.result\r\n    for p in f.params { bind(p[0],p[1]) }\r\n    # tick, trap at depth 100, increment global call depth\r\n    code=[16,2,35,1,65,228,0,79,4,64,0,11,35,1,65,1,106,36,1]\r\n    let complete=block(-1000)\r\n    require(complete,\"函数 \"+f.name+\" 需要在所有分支返回\")\r\n    require(pos==len(ops),\"函数长度错误\")\r\n    let decl=leb(len(slots)-len(f.params))\r\n    for i in range(len(f.params),len(slots)) { decl=decl+[1,slots[i]] }\r\n    return vec(decl+code+[0,11])\r\n}\r\n\r\n# Signatures and internal helpers. f64 represents both numeric types.\r\nlet count=len(defs)+4\r\nlet types=leb(count)+[96,1,124,1,124,96,1,124,1,124,96,0,0]\r\nlet funcs=leb(count)\r\nfor id in range(count) { funcs=funcs+leb(id) }\r\n# checked Int: |x| \u003c= 2^53-1 and trunc(x)==x, normalize signed zero\r\nlet integer=[0,32,0,153,68,255,255,255,255,255,255,63,67,101,32,0,157,32,0,97,113,69,4,64,0,11,32,0,68,0,0,0,0,0,0,0,0,160,11]\r\n# checked Float: abs(x) \u003c infinity rejects NaN and either infinity\r\nlet finite=[0,32,0,153,68,0,0,0,0,0,0,240,127,99,69,4,64,0,11,32,0,11]\r\nlet tick=[0,35,0,69,4,64,0,11,35,0,65,1,107,36,0,11]\r\nlet bodies=leb(count)+vec(integer)+vec(finite)+vec(tick)\r\nlet entry=-1\r\nfor j in range(len(defs)) {\r\n    let f=defs[j]\r\n    row=f.line\r\n    types=types+signature(f)\r\n    if f.name==\"kernel\" { entry=j }\r\n    bodies=bodies+compile(f)\r\n}\r\nrequire(entry>=0,\"缺少 kernel 函数\")\r\nlet k=defs[entry]\r\nrequire(len(k.params)==1,\"kernel 需要一个参数\")\r\nnumber(k.params[0][1])\r\ntypes=types+signature(k)\r\n# Wrapper resets both counters on every invocation, even after a previous trap.\r\nlet guard=0\r\nif k.params[0][1]==\"Float\" { guard=1 }\r\nlet wrapper=[0,65,160,141,6,36,0,65,0,36,1,32,0,16,guard,16]+leb(entry+3)+[11]\r\nbodies=bodies+vec(wrapper)\r\nlet globals=[2,127,1,65,0,11,127,1,65,0,11]\r\nlet exports=[1,6,107,101,114,110,101,108,0]+leb(count-1)\r\nlet header=[0,97,115,109,1,0,0,0]\r\nprint(header+section(1,types)+section(3,funcs)+section(6,globals)+section(7,exports)+section(10,bodies))\r\n\r\n";
+const samples=[{"file":"capacity.px","title":"产量与预算","hint":"在预算内选择产量最高的线路方案。切换到字节码查看 SEARCH 和 CALL 指令。","code":"# 在预算限额内最大化模拟产量。参数为演示值。\r\nfn capacity(lines: Int) -> Int {\r\n    let total = 0\r\n    for row in range(1, lines + 1) {\r\n        if row % 4 == 0 { continue }\r\n        total = total + 30\r\n    }\r\n    return total\r\n}\r\ndiscover plan for n in range(1, 16)\r\n    where n * 470 \u003c= 4700\r\n    maximize capacity(n)\r\nprint(\"线路\", plan.value, \"产量\", plan.score)\r\nassert(plan.value == 10 && plan.score == 240)\r\n"},{"file":"planning.px","title":"方案选择","hint":"给定产能与预算，从四个方案中选出能耗最低的一项。试着把最低产能从 90 改成 80，再运行。","code":"# 从给定工作站方案中选择满足产能与预算的最低能耗方案\r\nlet budget = 5000\r\nlet plans = [\r\n    {name: \"A\", units: 83, cost: 3400, energy: 39},\r\n    {name: \"B\", units: 96, cost: 4700, energy: 44},\r\n    {name: \"C\", units: 92, cost: 4300, energy: 41},\r\n    {name: \"D\", units: 98, cost: 5300, energy: 38}\r\n]\r\ndiscover best for p in plans\r\n    where p.units >= 90 && p.cost \u003c= budget\r\n    minimize p.energy\r\n\r\nprint(\"选中方案\", best.value.name)\r\nprint(\"能耗\", best.score)\r\nprint(\"满足约束\", best.feasible, \"/\", best.checked)\r\nassert(best.value.cost \u003c= budget)\r\n"},{"file":"recursion.px","title":"递归与函数","hint":"用递归计算阶乘。将 range(1, 7) 改为 range(1, 10) 观察变化。","code":"# 递归函数与整数运算\nfn factorial(n: Int) -> Int {\n    if n \u003c= 1 { return 1 }\n    return n * factorial(n - 1)\n}\n\nfor n in range(1, 7) {\n    print(n, \"! =\", factorial(n))\n}\nassert(factorial(6) == 720)\r\n"},{"file":"sets.px","title":"任意行共同元素","hint":"逐行确认 7 个元素是否同时存在。重复数字只计算一次，行号从 1 开始。","code":"# 独立行集合，重复数字在一行只算一次。任意行，无连续要求。\nlet 行组: Array = [\n    set([1, 2, 3, 4, 5, 6, 7, 7]),\n    set([2, 8, 9]),\n    set([1, 2, 3, 4, 5, 6, 7, 11]),\n    set([1, 2, 4, 8]),\n    set([1, 2, 3, 4, 5, 6, 7, 9])\n]\nlet 候选: Set = set(range(1, 8))\nlet 命中行 = []\nfor i in range(len(行组)) {\n    if len(difference(候选, 行组[i])) == 0 {\n        命中行 = push(命中行, i + 1)\n    }\n}\nprint(\"候选\", sort(候选))\nprint(\"同时包含全部 7 个元素的行\", 命中行)\nassert(len(命中行) == 3)\r\n"},{"file":"filter.px","title":"滤波参数搜索","hint":"在模拟读数上遍历 100 个平滑参数，再计算另一条模拟序列的误差。","code":"# 在模拟训练读数上寻找误差最小的指数平滑参数\nlet signal = [80, 84, 79, 83, 96, 101, 96, 100]\nlet target = [80, 80, 80, 80, 98, 98, 98, 98]\n\nfn rmse(pct: Int, raw: Array, truth: Array) -> Float {\n    assert(len(raw) == len(truth) && len(raw) > 0, \"序列长度错误\")\n    let alpha = pct / 100\n    let previous: Float = float(raw[0])\n    let total = 0.0\n    for i in range(len(raw)) {\n        previous = alpha * raw[i] + (1 - alpha) * previous\n        total = total + pow(previous - truth[i], 2)\n    }\n    return sqrt(total / len(raw))\n}\n\ndiscover best for k in range(1, 101)\n    minimize rmse(k, signal, target)\nprint(\"平滑系数\", best.value / 100)\nprint(\"训练 RMSE\", round(best.score, 4))\nprint(\"独立样例 RMSE\", round(rmse(best.value, [70, 71, 69, 90, 93, 87], [70, 70, 70, 90, 90, 90]), 4))\r\n"},{"file":"primes.px","title":"质数与循环","hint":"试除法自动识别 1 至 33 的质数。","code":"# 试除法求质数，演示 while、continue 和布尔值\r\nfn prime(n: Int) -> Bool {\r\n    if n \u003c 2 { return false }\r\n    let i = 2\r\n    while i * i \u003c= n {\r\n        if n % i == 0 { return false }\r\n        i = i + 1\r\n    }\r\n    return true\r\n}\r\nlet primes = []\r\nfor n in range(1, 34) {\r\n    if !prime(n) { continue }\r\n    primes = push(primes, n)\r\n}\r\nprint(primes)\r\nassert(len(primes) == 11)\r\n"},{"file":"geometry.px","title":"几何优化","hint":"40 米围栏，选择能让面积最大的整数边长。","code":"# 离散几何搜索：用 40 米围栏围出整数边长、面积最大的矩形\nfn area(a: Int) -> Int {\n    return a * (20 - a)\n}\ndiscover plot for width in range(1, 20) maximize area(width)\nprint(\"最优边长\", plot.value, 20 - plot.value)\nprint(\"面积\", plot.score)\nassert(plot.score == 100)\r\n"},{"file":"curve.px","title":"Wasm · 迭代曲线","hint":"每个输入独立计算三轮。修改下方输入，再点击「验证 Wasm」。","code":"# 三轮迭代，负数先调整符号\r\nfn advance(x: Float, i: Int) -> Float {\r\n    if i % 2 == 0 { return x * 0.5 + 1.0 }\r\n    return x + 0.25\r\n}\r\nfn kernel(x: Float) -> Float {\r\n    let current = x\r\n    if current \u003c 0.0 { current = -current }\r\n    let i = 0\r\n    while i \u003c 3 {\r\n        current = advance(current, i)\r\n        i = i + 1\r\n    }\r\n    return current\r\n}\r\n","values":"-10, 0, 10"},{"file":"deviation.px","title":"Wasm · 偏差检测","hint":"示例判断读数相对 100 的偏差是否超过 5%。边界 95 和 105 均返回 false。","code":"# 演示数据：标称值为 100，偏差超过 5% 时返回 true\nfn deviation(x: Float, target: Float) -> Float {\n    return abs(x - target) / target\n}\n\nfn kernel(x: Float) -> Bool {\n    return deviation(x, 100.0) > 0.05\n}\r\n","values":"94.9, 95, 100, 105, 105.1"}], workshop={"bytes":[80,88,66,67,1,0,0,0,110,4,0,0,84,0,0,0,82,22,150,250,123,34,102,117,110,99,115,34,58,91,123,34,110,97,109,101,34,58,34,64,109,97,105,110,34,44,34,101,110,116,114,121,34,58,48,44,34,112,97,114,97,109,115,34,58,91,93,44,34,114,101,115,117,108,116,34,58,34,78,117,108,108,34,44,34,108,105,110,101,34,58,49,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,52,56,125,44,123,34,110,97,109,101,34,58,34,95,95,112,120,109,51,95,112,111,115,105,116,105,118,101,34,44,34,101,110,116,114,121,34,58,52,56,44,34,112,97,114,97,109,115,34,58,91,91,34,110,34,44,34,73,110,116,34,93,93,44,34,114,101,115,117,108,116,34,58,34,73,110,116,34,44,34,108,105,110,101,34,58,49,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,53,55,125,44,123,34,110,97,109,101,34,58,34,95,95,112,120,109,49,95,102,97,99,116,111,114,34,44,34,101,110,116,114,121,34,58,53,55,44,34,112,97,114,97,109,115,34,58,91,93,44,34,114,101,115,117,108,116,34,58,34,73,110,116,34,44,34,108,105,110,101,34,58,54,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,54,49,125,44,123,34,110,97,109,101,34,58,34,95,95,112,120,109,49,95,116,111,116,97,108,34,44,34,101,110,116,114,121,34,58,54,49,44,34,112,97,114,97,109,115,34,58,91,91,34,110,34,44,34,73,110,116,34,93,93,44,34,114,101,115,117,108,116,34,58,34,73,110,116,34,44,34,108,105,110,101,34,58,55,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,55,51,125,44,123,34,110,97,109,101,34,58,34,95,95,112,120,109,50,95,102,97,99,116,111,114,34,44,34,101,110,116,114,121,34,58,55,51,44,34,112,97,114,97,109,115,34,58,91,93,44,34,114,101,115,117,108,116,34,58,34,73,110,116,34,44,34,108,105,110,101,34,58,49,49,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,55,55,125,44,123,34,110,97,109,101,34,58,34,95,95,112,120,109,50,95,116,111,116,97,108,34,44,34,101,110,116,114,121,34,58,55,55,44,34,112,97,114,97,109,115,34,58,91,91,34,110,34,44,34,73,110,116,34,93,93,44,34,114,101,115,117,108,116,34,58,34,73,110,116,34,44,34,108,105,110,101,34,58,49,50,44,34,99,111,108,34,58,49,44,34,101,110,100,34,58,56,52,125,93,44,34,112,111,111,108,34,58,91,91,34,83,116,114,105,110,103,34,44,34,102,105,108,101,46,98,97,116,99,104,34,93,44,91,34,105,110,112,117,116,34,44,49,93,44,91,34,106,111,98,34,44,110,117,108,108,93,44,91,34,83,116,114,105,110,103,34,44,34,100,101,118,105,99,101,46,115,121,115,116,101,109,34,93,44,91,34,100,101,118,105,99,101,34,44,110,117,108,108,93,44,91,34,73,110,116,34,44,49,93,44,34,106,111,98,34,44,34,109,97,120,76,105,110,101,115,34,44,34,43,34,44,91,34,114,97,110,103,101,34,44,50,93,44,91,34,99,104,111,105,99,101,34,44,34,109,97,120,105,109,105,122,101,34,93,44,50,55,44,110,117,108,108,44,91,34,110,34,44,34,65,110,121,34,93,44,34,110,34,44,91,34,95,95,112,120,109,50,95,116,111,116,97,108,34,44,49,93,44,34,98,117,100,103,101,116,34,44,34,60,61,34,44,50,53,44,91,34,95,95,112,120,109,49,95,116,111,116,97,108,34,44,49,93,44,49,51,44,91,34,83,116,114,105,110,103,34,44,34,231,186,191,232,183,175,34,93,44,34,99,104,111,105,99,101,34,44,34,118,97,108,117,101,34,44,91,34,83,116,114,105,110,103,34,44,34,228,186,167,233,135,143,34,93,44,34,115,99,111,114,101,34,44,91,34,83,116,114,105,110,103,34,44,34,230,136,144,230,156,172,34,93,44,91,34,112,114,105,110,116,34,44,54,93,44,91,34,83,116,114,105,110,103,34,44,34,229,185,179,229,143,176,34,93,44,34,100,101,118,105,99,101,34,44,34,112,108,97,116,102,111,114,109,34,44,34,97,114,99,104,34,44,91,34,112,114,105,110,116,34,44,51,93,44,91,34,73,110,116,34,44,48,93,44,34,62,34,44,91,34,97,115,115,101,114,116,34,44,49,93,44,91,34,78,117,108,108,34,44,110,117,108,108,93,44,91,34,73,110,116,34,44,51,48,93,44,91,34,73,110,116,34,44,52,93,44,34,47,34,44,91,34,105,110,116,34,44,49,93,44,34,45,34,44,91,34,95,95,112,120,109,51,95,112,111,115,105,116,105,118,101,34,44,49,93,44,91,34,95,95,112,120,109,49,95,102,97,99,116,111,114,34,44,48,93,44,34,42,34,44,91,34,73,110,116,34,44,52,55,48,93,44,91,34,95,95,112,120,109,50,95,102,97,99,116,111,114,34,44,48,93,93,125,0,0,0,0,0,0,0,0,14,0,0,0,17,0,0,0,19,0,0,0,1,0,0,0,14,0,0,0,11,0,0,0,2,0,0,0,2,0,0,0,14,0,0,0,1,0,0,0,0,0,0,0,3,0,0,0,15,0,0,0,20,0,0,0,19,0,0,0,1,0,0,0,15,0,0,0,14,0,0,0,2,0,0,0,4,0,0,0,15,0,0,0,1,0,0,0,0,0,0,0,5,0,0,0,16,0,0,0,32,0,0,0,1,0,0,0,6,0,0,0,16,0,0,0,34,0,0,0,8,0,0,0,7,0,0,0,16,0,0,0,37,0,0,0,0,0,0,0,5,0,0,0,16,0,0,0,49,0,0,0,13,0,0,0,8,0,0,0,16,0,0,0,47,0,0,0,19,0,0,0,9,0,0,0,16,0,0,0,26,0,0,0,22,0,0,0,10,0,0,0,16,0,0,0,1,0,0,0,23,0,0,0,11,0,0,0,16,0,0,0,1,0,0,0,17,0,0,0,12,0,0,0,16,0,0,0,1,0,0,0,2,0,0,0,13,0,0,0,16,0,0,0,1,0,0,0,1,0,0,0,14,0,0,0,17,0,0,0,22,0,0,0,19,0,0,0,15,0,0,0,17,0,0,0,15,0,0,0,1,0,0,0,6,0,0,0,17,0,0,0,28,0,0,0,8,0,0,0,16,0,0,0,17,0,0,0,31,0,0,0,13,0,0,0,17,0,0,0,17,0,0,0,25,0,0,0,15,0,0,0,18,0,0,0,17,0,0,0,25,0,0,0,1,0,0,0,14,0,0,0,18,0,0,0,25,0,0,0,19,0,0,0,19,0,0,0,18,0,0,0,18,0,0,0,24,0,0,0,12,0,0,0,18,0,0,0,18,0,0,0,18,0,0,0,12,0,0,0,16,0,0,0,1,0,0,0,14,0,0,0,20,0,0,0,16,0,0,0,1,0,0,0,26,0,0,0,12,0,0,0,16,0,0,0,1,0,0,0,0,0,0,0,21,0,0,0,19,0,0,0,7,0,0,0,1,0,0,0,22,0,0,0,19,0,0,0,12,0,0,0,8,0,0,0,23,0,0,0,19,0,0,0,18,0,0,0,0,0,0,0,24,0,0,0,19,0,0,0,25,0,0,0,1,0,0,0,22,0,0,0,19,0,0,0,30,0,0,0,8,0,0,0,25,0,0,0,19,0,0,0,36,0,0,0,0,0,0,0,26,0,0,0,19,0,0,0,43,0,0,0,1,0,0,0,22,0,0,0,19,0,0,0,59,0,0,0,8,0,0,0,23,0,0,0,19,0,0,0,65,0,0,0,19,0,0,0,15,0,0,0,19,0,0,0,52,0,0,0,19,0,0,0,27,0,0,0,19,0,0,0,1,0,0,0,4,0,0,0,12,0,0,0,19,0,0,0,1,0,0,0,0,0,0,0,28,0,0,0,20,0,0,0,7,0,0,0,1,0,0,0,29,0,0,0,20,0,0,0,12,0,0,0,8,0,0,0,30,0,0,0,20,0,0,0,18,0,0,0,1,0,0,0,29,0,0,0,20,0,0,0,28,0,0,0,8,0,0,0,31,0,0,0,20,0,0,0,34,0,0,0,19,0,0,0,32,0,0,0,20,0,0,0,1,0,0,0,4,0,0,0,12,0,0,0,20,0,0,0,1,0,0,0,27,0,0,0,12,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,14,0,0,0,2,0,0,0,12,0,0,0,0,0,0,0,33,0,0,0,2,0,0,0,16,0,0,0,13,0,0,0,34,0,0,0,2,0,0,0,14,0,0,0,19,0,0,0,35,0,0,0,2,0,0,0,5,0,0,0,4,0,0,0,12,0,0,0,2,0,0,0,5,0,0,0,1,0,0,0,14,0,0,0,3,0,0,0,12,0,0,0,20,0,0,0,12,0,0,0,3,0,0,0,5,0,0,0,0,0,0,0,36,0,0,0,1,0,0,0,1,0,0,0,20,0,0,0,12,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,37,0,0,0,6,0,0,0,29,0,0,0,20,0,0,0,12,0,0,0,6,0,0,0,22,0,0,0,0,0,0,0,36,0,0,0,6,0,0,0,1,0,0,0,20,0,0,0,12,0,0,0,6,0,0,0,1,0,0,0,1,0,0,0,14,0,0,0,8,0,0,0,26,0,0,0,1,0,0,0,14,0,0,0,8,0,0,0,34,0,0,0,0,0,0,0,38,0,0,0,8,0,0,0,38,0,0,0,13,0,0,0,39,0,0,0,8,0,0,0,36,0,0,0,19,0,0,0,40,0,0,0,8,0,0,0,30,0,0,0,13,0,0,0,41,0,0,0,8,0,0,0,28,0,0,0,19,0,0,0,42,0,0,0,8,0,0,0,16,0,0,0,19,0,0,0,43,0,0,0,8,0,0,0,44,0,0,0,13,0,0,0,44,0,0,0,8,0,0,0,42,0,0,0,20,0,0,0,12,0,0,0,8,0,0,0,5,0,0,0,0,0,0,0,36,0,0,0,7,0,0,0,1,0,0,0,20,0,0,0,12,0,0,0,7,0,0,0,1,0,0,0,0,0,0,0,45,0,0,0,11,0,0,0,29,0,0,0,20,0,0,0,12,0,0,0,11,0,0,0,22,0,0,0,0,0,0,0,36,0,0,0,11,0,0,0,1,0,0,0,20,0,0,0,12,0,0,0,11,0,0,0,1,0,0,0,1,0,0,0,14,0,0,0,12,0,0,0,48,0,0,0,19,0,0,0,42,0,0,0,12,0,0,0,38,0,0,0,19,0,0,0,46,0,0,0,12,0,0,0,53,0,0,0,13,0,0,0,44,0,0,0,12,0,0,0,51,0,0,0,20,0,0,0,12,0,0,0,12,0,0,0,27,0,0,0,0,0,0,0,36,0,0,0,12,0,0,0,1,0,0,0,20,0,0,0,12,0,0,0,12,0,0,0,1,0,0,0],"files":[["main.px","let job = input(\"file.batch\")\nlet device = input(\"device.system\")\ndiscover choice for n in range(1,job.maxLines + 1)\n    where bill.total(n) \u003c= job.budget\n    maximize plan.total(n)\nprint(\"线路\",choice.value,\"产量\",choice.score,\"成本\",bill.total(choice.value))\nprint(\"平台\",device.platform,device.arch)\r\n"],["lib/billing.px","fn factor() -> Int { return 470 }\nfn total(n: Int) -> Int { return unit.positive(n) * factor() }\r\n"],["lib/planning.px","fn factor() -> Int { return 30 }\nfn total(n: Int) -> Int {\n    return unit.positive(n - int(n / 4)) * factor()\n}\r\n"],["lib/shared.px","fn positive(n: Int) -> Int {\n    assert(n > 0)\n    return n\n}\r\n"]]};
+const by=id=>document.getElementById(id),src=by("src"),out=by("out"),menu=by("examples");
+let worker=null,alarm=null,saved="",filename="",current="",last=null,binary=null;
+function runner(){
+ self.onmessage=e=>{
+  const P=ProjectX(),V=PXMachine(P),{code,mode,name,bytes,engine,grants}=e.data;
+  try{
+   if(mode==="wasmTest"||mode==="wasmSave"||mode==="appSave"){
+    const {bytes:wasm,mod,argument,result}=PXWasm(P,V,wasmSource,code);
+    const summary="WebAssembly · "+wasm.length+" 字节 · 无宿主导入";
+    if(mode!=="wasmTest"){self.postMessage({download:wasm,summary,argument,result});return}
+    const inputs=e.data.values.trim().split(/[\s,，]+/);
+    if(inputs.length>32||inputs.some(x=>!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(x)||!Number.isFinite(+x)||argument==="Int"&&!Number.isSafeInteger(+x)))throw Error("请提供 1 至 32 个 "+argument+" 数值，用逗号或空格分隔。");
+    const kernel=new WebAssembly.Instance(mod).exports.kernel,rows=[];
+    for(const value of inputs){
+     const x=+value;
+     let n;
+     try{n=kernel(x)}catch{throw Error("输入 "+value+" 触发 Wasm 陷阱。请检查数值范围、除零、循环或递归。")}
+     const literal=argument==="Float"?"float("+x.toExponential()+")":String(x);
+     const ref=V.run(code+"\nprint(kernel("+literal+"))",{steps:500000}).output[0];
+     const answer=result==="Bool"?String(!!n):String(n);
+     if(ref!==answer)throw Error("结果不符，输入 "+x+"，PXVM "+ref+"，Wasm "+answer);
+     rows.push("  "+String(x).padEnd(14)+"  "+answer)
+    }
+    self.postMessage({text:"kernel("+argument+") → "+result+"\n\n  输入              返回值\n"+rows.join("\n")+"\n\n"+rows.length+" 组输入与 PXVM 一致",summary});return
+   }
+   if(mode==="tokens"||mode==="ast"){
+    self.postMessage({text:JSON.stringify(mode==="tokens"?P.lex(code):P.parse(code),null,2)});return
+   }
+   if(!bytes&&engine==="ast"&&(mode==="run"||mode==="trace")){
+    self.postMessage({result:P.run(code,{grants})});return
+   }
+   const m=bytes?V.decode(bytes):V.compile(code);
+   const info=V.verify(m);
+   const summary=info.instructions+" 条指令 · "+info.functions+" 个函数 · 单帧栈峰值 "+info.peak;
+   if(mode==="open"||mode==="disasm"){self.postMessage({text:V.disassemble(m),summary});return}
+   if(mode==="check"){self.postMessage({text:(bytes?"字节码结构检查通过":"静态检查和字节码验证通过")+"\n"+summary+"\n\n部分类型和索引在运行时检查。"});return}
+   if(mode==="compile"){const data=V.encode(m);V.decode(data);self.postMessage({download:data,summary});return}
+   const log=[];
+   const r=V.execute(m,mode==="steps"?{grants,trace:a=>{
+    if(log.length<1500)log.push(String(a.pc).padStart(5,"0")+" "+a.op.padEnd(8)+"  "+a.height+" / "+a.depth+"  "+a.fn+" @"+a.line)
+   }}:{grants});
+   if(mode==="steps"){
+    self.postMessage({text:"指令地址  操作码    栈高 / 调用深度  函数 @行\n"+log.join("\n")+(r.instructions>log.length?"\n…仅显示前 1500 条":""),
+     summary:"实际执行 "+r.instructions+" 条指令"});return
+   }
+   if(mode==="compare"){
+    const ref=P.run(code,{grants});
+    if(JSON.stringify([ref.output,ref.traces])!==JSON.stringify([r.output,r.traces]))throw Error("两种执行方式结果不一致");
+    r.matched=true
+   }
+   self.postMessage({result:r})
+  }catch(err){
+   self.postMessage({error:bytes?name+":"+(err.at?.line||1)+":"+(err.at?.col||1)+"  "+err.message:P.diagnostic(err,code,name)})
+  }
+ }
+}
+const script=URL.createObjectURL(new Blob([ProjectX.toString(),"\n",PXMachine.toString(),"\n",PXWasm.toString(),"\nconst wasmSource=",JSON.stringify(wasmSource),";\n(",runner.toString(),")()"],{type:"text/javascript"}));
+function state(label,bad=false){by("state").textContent=label;by("state").style.color=bad?"#af3e1c":"#00745f";out.classList.toggle("error",bad)}
+function status(){
+ const left=src.value.slice(0,src.selectionStart),ls=left.split("\n");
+ by("pos").textContent=binary?"PXB · 只读":"行 "+ls.length+" · 列 "+(ls.at(-1).length+1);
+ by("file").textContent=filename+(src.value===saved?"":" ●")
+}
+function sync(){
+ by("suggestions").hidden=true;
+ const rows=src.value.split("\n").length;
+ by("lines").textContent=Array.from({length:rows},(_,i)=>i+1).join("\n");
+ by("lines").scrollTop=src.scrollTop;status()
+}
+function finish(){
+ if(worker)worker.terminate();worker=null;clearTimeout(alarm);by("stop").disabled=true
+}
+function stop(){finish();state("已停止");out.textContent="程序已停止。"}
+function tab(k){document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===k))}
+function display(r,k){
+ if(k==="trace")out.textContent=r.traces.map(t=>t.name+" · "+t.goal+"\n候选 "+t.checked+"　可行 "+t.feasible+"\n最优分数 "+t.score).join("\n\n")||"本次没有执行 discover。";
+ else out.textContent=r.output.join("\n")||(!binary&&/\bfn\s+kernel\s*\(/.test(src.value)?"当前程序只定义了函数。点击「验证 Wasm」用上方数值调用 kernel。":"程序已完成，没有打印内容。");
+ by("count").textContent=r.instructions?"执行 "+r.instructions+" 条 · 栈峰值 "+r.peak+" · 调用深度 "+r.maxDepth:"解释器计数 "+r.steps;
+ state(r.matched?"两种结果一致":"运行完成")
+}
+function download(data,name){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([data],{type:typeof data==="string"?"text/plain;charset=utf-8":"application/octet-stream"}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+function start(k){
+ if(binary&&["tokens","ast","compile","compare","wasmTest","appSave","wasmSave"].includes(k))return;
+ finish();tab(["check","compile","compare","open"].includes(k)?"run":k);by("count").textContent="";
+ if(k==="trace"&&last){display(last,k);return}
+ state("执行中");out.textContent="";by("stop").disabled=false;
+ try{
+  let grants={};
+  if(by("allowInput").checked&&["run","trace","steps","compare"].includes(k)){
+   try{
+    const text=by("dataInput").value;if(text.length>65536)throw Error();
+    grants=JSON.parse(text);if(!grants||typeof grants!=="object"||Array.isArray(grants))throw Error()
+   }catch{finish();state("检查失败",true);out.textContent="授权输入应为不超过 65536 字符的 JSON 对象。";return}
+  }
+  const w=new Worker(script);worker=w;
+  w.onmessage=event=>{
+   if(worker!==w)return;
+   const {error,text,result,summary,download:bytes}=event.data;finish();
+   if(error){state("检查失败",true);out.textContent=error;return}
+   if(summary)by("count").textContent=summary;
+   if(k==="open"){
+    src.value=text;current=saved=src.value;sync();state("已验证");
+    out.textContent="文件已加载。左侧显示反汇编，不包含原始注释。\n点击「运行」执行字节码。";return
+   }
+   if(bytes&&k==="appSave"){
+    const demo=src.value===samples.find(s=>s.file==="deviation.px").code.replace(/\r\n?/g,"\n");
+    const inputs=demo?[94.9,95,100,105,105.1]:[0];
+    const payload={bytes:[...bytes],argument:event.data.argument,result,demo,inputs};
+    const html=appTemplate.replace("/* PX_MODULE */",()=>JSON.stringify(payload));
+    download(html,filename.replace(/\.(px|txt)$/i,"")+".html");
+    state("应用已导出");out.textContent="用浏览器打开 HTML 即可计算。文件使用内置示例输入，不保存你的测试数据。\n"+summary;return
+   }
+   if(bytes&&k==="wasmSave"){
+    download(bytes,filename.replace(/\.(px|txt)$/i,"")+".wasm");
+    state("编译成功");out.textContent="已导出 WebAssembly 模块，入口为 kernel。\n"+summary;return
+   }
+   if(bytes){
+    download(bytes,filename.replace(/\.(px|txt)$/i,"")+".pxb");state("编译成功");
+    out.textContent="已生成 "+bytes.length+" 字节的 PXB 文件。\n"+summary;return
+   }
+   if(result){last=result;display(result,k)}
+   else{out.textContent=text;state(k==="wasmTest"?"Wasm 验证通过":k==="check"?"检查通过":"解析完成")}
+  };
+  w.onerror=e=>{if(worker!==w)return;finish();state("执行器出错",true);out.textContent=e.message||"请下载 HTML 后用浏览器打开。"};
+  alarm=setTimeout(()=>{if(worker===w){finish();state("执行超时",true);out.textContent="单次运行超过 5 秒。"}},5000);
+  w.postMessage({values:by("wasmValues").value,grants,mode:k,code:binary?"":src.value,name:filename,bytes:binary,engine:by("engine").value})
+ }catch(err){finish();state("无法启动",true);out.textContent=err.message}
+}
+function edited(){finish();sync();last=null;out.textContent="代码已修改，运行后查看结果。";by("count").textContent="";state("待运行")}
+function allow(){return saved===src.value||confirm("替换当前未保存的代码？")}
+function install(name,code,description,auto,bytes=null){
+ finish();by("allowInput").checked=false;binary=bytes;src.readOnly=!!bytes;
+ for(const k of ["restore","compile","save","engine","compare","wasmTest","appSave","wasmSave","wasmValues"])by(k).disabled=!!bytes;
+ for(const b of document.querySelectorAll('[data-mode="ast"],[data-mode="tokens"]'))b.disabled=!!bytes;
+ if(bytes)by("engine").value="vm";
+ filename=name;src.value=code;src.setSelectionRange(0,0);src.scrollTop=0;src.scrollLeft=0;
+ current=src.value;saved=current;last=null;sync();tab("run");by("hint").textContent=description;
+ if(binary)start("open");else if(auto)start("run");else{out.textContent="已打开，请检查源代码后手动运行。";by("count").textContent="";state("待运行")}
+}
+for(const x of samples)menu.add(new Option(x.title,x.file));
+let previous=menu.value;
+menu.onchange=()=>{if(!allow()){menu.value=previous;return}previous=menu.value;const s=samples.find(x=>x.file===previous);install(s.file,s.code,s.hint,!s.values);if(s.values){by("wasmValues").value=s.values;start("wasmTest")}};
+by("restore").onclick=()=>{if(allow())install(filename,current,by("hint").textContent,false)};
+by("open").onclick=()=>by("upload").click();
+by("upload").onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ const isBin=/\.pxb$/i.test(f.name);
+ if(f.size>(isBin?5800000:524288)){alert("文件过大");return}
+ const bytes=isBin?new Uint8Array(await f.arrayBuffer()):null;
+ const text=isBin?"":await f.text();
+ if(allow()){menu.selectedIndex=-1;previous="";install(f.name,text,"本地文件 · 打开不会自动执行。",false,bytes)}
+};
+function save(){if(!binary)download(src.value,filename.replace(/\.(txt|px)$/i,"")+".px")}
+by("save").onclick=save;by("compile").onclick=()=>start("compile");by("compare").onclick=()=>start("compare");
+by("wasmTest").onclick=()=>start("wasmTest");
+by("appSave").onclick=()=>start("appSave");
+by("wasmSave").onclick=()=>start("wasmSave");
+by("wasmValues").oninput=()=>{finish();by("count").textContent="";out.textContent="输入已修改，点击「验证 Wasm」重新对照。";state("待验证")};
+by("engine").onchange=edited;
+by("run").onclick=()=>start("run");by("check").onclick=()=>start("check");by("stop").onclick=stop;
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>start(b.dataset.mode));
+by("allowInput").onchange=edited;
+function revoke(){by("allowInput").checked=false;edited()}
+by("dataInput").oninput=revoke;
+src.oninput=revoke;src.onscroll=()=>by("lines").scrollTop=src.scrollTop;src.onclick=status;src.onkeyup=status;
+function suggest(){
+ const list=by("suggestions");list.hidden=true;list.textContent="";
+ if(binary)return;
+ const code=src.value,end=src.selectionStart,upto=src.selectionEnd;
+ const word=code.slice(0,end).match(/[\p{L}\p{N}_]+$/u)?.[0]||"";
+ const names=new Set("print input let fn if else return for in while break continue true false null assert len range push str int float abs sqrt Int Bool Float String Array Object".split(" "));
+ for(const hit of code.matchAll(/\b(?:let|fn|for)\s+([\p{L}_][\p{L}\p{N}_]*)/gu))names.add(hit[1]);
+ for(const name of [...names].filter(n=>n.startsWith(word)&&n!==word).slice(0,10)){
+  const button=document.createElement("button");button.textContent=name;button.type="button";
+  button.onclick=()=>{
+   list.hidden=true;
+   if(binary||src.value!==code)return;
+   src.setRangeText(name,end-word.length,upto,"end");src.focus();revoke()
+  };list.append(button)
+ }
+ if(!list.children.length)list.textContent="没有匹配项";
+ list.hidden=false
+}
+by("suggest").onclick=suggest;
+src.onkeydown=e=>{if(e.ctrlKey&&e.code==="Space"){e.preventDefault();suggest();return}
+ by("suggestions").hidden=true;if(!binary&&e.key==="Tab"){e.preventDefault();src.setRangeText("    ",src.selectionStart,src.selectionEnd,"end");revoke()}};
+document.onkeydown=e=>{if(e.key==="Escape")by("suggestions").hidden=true;if(e.ctrlKey||e.metaKey){if(e.key==="Enter"){e.preventDefault();start("run")}else if(e.key.toLowerCase()==="s"){e.preventDefault();save()}}};
+menu.onchange();
+
+const parts=by("part"),answer=by("tourResult");
+for(const [file] of workshop.files)parts.add(new Option(file,file));
+parts.onchange=()=>{by("partSource").textContent=workshop.files.find(x=>x[0]===parts.value)[1]};
+parts.onchange();
+let demoWorker,deadline,reference;
+const nativeStatus=by("nativeStatus");
+function clearReference(){reference=null;nativeStatus.textContent=""}
+function workshopGrants(budget){
+ return {"file.batch":{budget,maxLines:15},"device.system":{platform:"模拟",arch:"PXVM"}}
+}
+by("nativePxb").onclick=()=>download(Uint8Array.from(workshop.bytes),"workshop.pxb");
+by("nativeInput").onclick=()=>{
+ if(!reference){nativeStatus.textContent="请先用当前预算模拟运行。";return}
+ download(JSON.stringify(workshopGrants(reference.budget)),"workshop.json")
+};
+by("nativeLoad").onclick=()=>{
+ if(!reference){nativeStatus.textContent="请先用当前预算模拟运行。";return}
+ by("nativeFile").click()
+};
+by("nativeFile").onchange=async e=>{
+ const file=e.target.files[0],ref=reference;e.target.value="";
+ if(!file||!ref)return;
+ try{
+  if(file.size>262144)throw Error();
+  const data=JSON.parse(await file.text());if(reference!==ref)return;
+  const fields={output:"输出",traces:"搜索记录",steps:"步数",instructions:"指令数",peak:"栈峰值",maxDepth:"调用深度"};
+  const same=(x,y)=>x===y||(x&&y&&typeof x==="object"&&typeof y==="object"&&Array.isArray(x)===Array.isArray(y)&&Object.keys(x).length===Object.keys(y).length&&Object.keys(x).every(k=>Object.hasOwn(y,k)&&same(x[k],y[k])));
+  const diff=Object.keys(fields).filter(k=>!same(ref.result[k],data[k]));
+  nativeStatus.textContent=diff.length?"与当前模拟不一致 · "+diff.map(k=>fields[k]).join("、"):
+   "六项结果一致 · 预算 "+ref.budget+" · "+data.instructions+" 条指令 · "+data.steps+" 步"
+ }catch{if(reference===ref)nativeStatus.textContent="无法读取结果，请选择原生程序生成的 UTF-8 JSON 文件。"}
+};
+function stopDemo(){demoWorker?.terminate();demoWorker=null;clearTimeout(deadline)}
+by("budget").oninput=()=>{stopDemo();clearReference();answer.textContent=""};
+by("tourRun").onclick=()=>{
+ stopDemo();clearReference();
+ const budget=Number(by("budget").value);
+ if(!Number.isSafeInteger(budget)||budget<470||budget>7050){answer.textContent="请输入 470 至 7050 的整数";return}
+ answer.textContent="正在执行…";
+ try{
+  const w=demoWorker=new Worker(script);
+  deadline=setTimeout(()=>{stopDemo();answer.textContent="已超时"},5000);
+  w.onmessage=e=>{if(w!==demoWorker)return;stopDemo();if(e.data.result)reference={budget,result:e.data.result};answer.textContent=e.data.error||e.data.result.output.join("　")};
+  w.onerror=()=>{if(w===demoWorker){stopDemo();answer.textContent="工作线程不可用"}};
+  w.postMessage({mode:"run",name:"Workshop",code:"",engine:"vm",bytes:Uint8Array.from(workshop.bytes),
+   grants:workshopGrants(budget)})
+ }catch{stopDemo();answer.textContent="请检查 Worker 支持"}
+};
+
+</script></body></html>

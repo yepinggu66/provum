@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>决策回放 · Project X × MCP-Sentry</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182e40;background:#f2f5f8;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header{margin:auto;width:min(1180px,94%)}nav{background:#102838;color:white}header,.line,.actions,.tools,.segments,.foot,.note{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{height:64px;gap:14px}header b{font-size:18px;letter-spacing:.5px}header span{color:#a8bfcb}.logo{width:32px;height:32px;display:grid;place-items:center;background:#9bf0db;border-radius:9px;color:#133b41;font:700 22px Georgia}.lock{color:#96dfcf;margin-left:auto;font-size:13px}
+.line,.foot,.tools{justify-content:space-between}.title{margin:25px 0 18px}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.7px}h2{font-size:17px}.soft,small,.foot{color:#536a7b;font-size:13px}.actions{gap:8px}
+button,select{font:inherit;cursor:pointer;border:1px solid #cedbe2;background:white;color:#18354b;border-radius:7px;padding:8px 13px;font-weight:550}button:disabled{opacity:.48;cursor:default}button:hover:enabled,select:hover{border-color:#157968;color:#006e5a}button.solid{background:#006956;color:#fff;border-color:#006956}button.solid:hover:enabled{background:#004d42;color:white}
+.note{background:#e5eef6;color:#2b587a;border-radius:9px;padding:12px 16px;margin-bottom:16px}.note strong{padding-right:10px;border-right:1px solid #aabfcc}.note.error{background:#ffebe6;color:#93330e}.note.local{background:#d9f3ed;color:#106351}
+.panel,details{background:white;border:1px solid #dce4eb;border-radius:13px;margin-bottom:16px;overflow:hidden}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}.metrics>div{padding:0 24px;border-right:1px solid #dfe6ef}.metrics>div:last-child{border:0}.metrics b{display:block;font-size:32px;letter-spacing:-.7px}.track{display:flex;overflow:hidden;height:9px;border-radius:8px;background:#ecf1f4;margin:0 24px 19px}
+.same{color:#08705d}.looser{color:#ac3b22}.stricter{color:#3258a1}.review{color:#8f5b00}.track .same{background:#299e87}.track .looser{background:#e36e50}.track .stricter{background:#5688d1}.track .review{background:#e6b04a}.track .unrated{background:#a8b5c5}
+.tools,.foot,.top{padding:15px 20px}.top{background:#fafbfd;border-top:1px solid #e5ebf1}.top select{padding:5px 8px;margin-left:7px}.segments{gap:4px}.segments button{font-size:13px;padding:5px 10px;border:1px solid transparent;font-weight:500}.segments button.on{background:#def2ed;color:#066955;font-weight:700}
+.table{overflow:auto;max-height:555px}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:12px 18px;border-top:1px solid #e6ecf0}th{color:#556d7b;font-size:13px;font-weight:500;background:#f5f8fb;position:sticky;top:0}td:first-child,td:nth-child(2){font-family:Consolas,monospace;font-size:13px}td:first-child{color:#718698}tr:hover{background:#f8fbfd}.badge{font-size:13px;font-weight:650;padding:3px 8px;display:inline-block;border-radius:5px;background:#edf1f6}.badge.same{background:#e5f6ed}.badge.looser{background:#ffe9e2}.badge.stricter{background:#e7efff}.badge.review{background:#fff2d5}.foot{border-top:1px solid #e7edf2}.foot button{font-size:12px;padding:5px 10px}
+details{padding:15px 20px}summary{cursor:pointer;font-weight:600}details p{margin:10px 0;color:#446172}pre{background:#112b3a;color:#d5f7ed;border-radius:8px;padding:16px;overflow:auto;font:14px/1.7 Consolas,monospace}footer{padding:2px 0 26px}
+@media(max-width:800px){.metrics{grid-template-columns:1fr 1fr;gap:14px 0}.metrics>div{padding:0 15px}.metrics b{font-size:26px}.metrics>div:nth-child(2){border:0}.track{margin:0 15px 15px}.title{margin:17px 0}header span{display:none}.note{align-items:baseline}.tools,.top,.foot{padding:12px}.segments button{padding:4px 6px}td,th{padding:11px 12px}h1{font-size:23px}.actions button{font-size:13px;padding:7px 10px}}
+</style></head>
+<body><nav><header><div class="logo">X</div><b>Project X</b><span> /　MCP-Sentry　·　PXVM 1.1</span><div class="lock">只读模式　·　不执行工具</div></header></nav>
+<main>
+<div class="line title"><div><h1>决策回放</h1><p class="soft">逐条对照网关记录与 Project X 建议</p></div>
+<div class="actions"><button id="demo">模拟样本</button><button id="import">导入 JSON</button><input id="file" type="file" accept=".json" hidden><button id="local">读取本机历史</button><button class="solid" id="export" disabled>导出对照结果</button></div></div>
+<div id="notice" class="note" role="status"><strong id="origin">准备中</strong><span id="desc"></span></div>
+<section class="panel">
+<div class="metrics">
+<div>可比较调用的一致率<b id="agreement" class="same">—</b><small id="ratio"></small></div>
+<div>建议放宽<b class="looser" id="looser">—</b><small>原拦截 → 建议放行</small></div>
+<div>建议收紧<b class="stricter" id="stricter">—</b><small>原放行 → 建议拦截</small></div>
+<div>需人工复核<b class="review" id="review">—</b><small>未给出放行或拦截建议</small></div>
+</div>
+<div class="track" id="track" aria-hidden="true"></div>
+<div class="line top"><label>其他 HIGH 级调用<select id="high"><option value="review">人工复核</option><option value="block">模拟拦截</option></select></label><span class="soft" id="coverage"></span></div>
+</section>
+<section class="panel">
+<div class="tools"><h2>逐条对照</h2><div class="segments" id="filters">
+<button data-kind="all" class="on">全部</button><button data-kind="diff">有分歧</button><button data-kind="review">待复核</button><button data-kind="same">一致</button><button data-kind="other">未比较</button>
+</div></div>
+<div class="table" id="grid"><table><thead><tr><th>序号</th><th>类别</th><th>级别</th><th>原决定</th><th>PX 建议</th><th>对照</th><th>规则依据</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot"><span id="count"></span><div class="actions"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></div>
+</section>
+<details><summary>如何判断分歧与接入本机历史</summary>
+<p>只比较 HTTP_TOOL_CALL 和 TOOL_CALL 事件。原动作不是 ALLOW 或 BLOCK、或新规则要求人工复核时，不纳入一致率分母。覆盖率表示可比较调用占全部调用的比例。状态、响应和审批记录另列。</p>
+<p>PXVM 只收到事件类型、类别与严重程度。原决定用于执行后的对照。规则依赖原网关的标签，不能据此推断独立检测准确率。放宽项应优先逐条核实，页面不会改变真实决策。</p>
+<p>运行源码包内的 Start-Replay.cmd，访问 http://127.0.0.1:18790/replay，再点击「读取本机历史」。只读查询最近 500 条记录。离线版可导入事件数组、含 events 的快照或此前导出的对照结果，按当前规则重新计算。最多 10000 条记录，文件上限 8 MiB。</p></details>
+<details><summary>查看实际执行的 Project X 源码</summary><pre id="source"></pre></details>
+<footer class="soft" id="stats"></footer>
+</main>
+<script>
+/* CORE */
+const demo=/* DEMO */,engine=/* ENGINE */,program=/* PROGRAM */,policyID=/* HASH */,source=/* SOURCE */;
+/* UI */
+</script></body></html>

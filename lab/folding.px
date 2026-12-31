@@ -1,0 +1,9 @@
+fn cost(n: Int) -> Int {
+    if n < 0 { return 0 }
+    return n * (400 + 7 * 10)
+}
+let budget = 47 * 100
+discover best for n in range(1, 16)
+    where cost(n) <= budget
+    maximize n * (15 + 15)
+print("线路", best.value, "产量", best.score, "成本", cost(best.value))

@@ -1,0 +1,443 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project X · Discovery 0.4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f4;color:#183745;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1100px;padding:18px;margin:auto}
+header,section{padding:clamp(15px,3.4vw,32px);border-radius:17px;background:white;margin:0 0 17px}
+header{background:#103647;color:white}header small{letter-spacing:2px;color:#80e2c9}h1{font-size:clamp(24px,4vw,36px);line-height:1.25;margin:12px 0}h2{font-size:21px;margin:0 0 12px}
+p{margin:10px 0}header p{color:#dbebf2}.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(154px,1fr));margin-top:20px}.cards div{background:#19495a;padding:12px 18px;border-radius:11px}.cards strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:#8deacb}
+.cards .bad{color:#ffc395}b{color:#007668}em{font-style:normal;color:#a8440d}aside,summary{font-size:14px;color:#4c6876}details{margin:12px 0}summary{font-weight:600;cursor:pointer}
+.flow{overflow:auto}table{font-variant-numeric:tabular-nums;border-collapse:collapse;white-space:nowrap;width:100%}td,th{text-align:right;padding:9px 12px;border-bottom:1px solid #dfebed}th{color:#52707c;background:#f3f7f8;font-size:13px}td:first-child,th:first-child{text-align:left}
+svg{width:100%;font-size:13px;fill:#446877}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select,input,textarea{font:inherit;border:1px solid #b6cbd1;color:#1a3a4b;background:#fff;padding:8px 12px;border-radius:8px;max-width:100%}button,select{cursor:pointer}button{background:#007568;color:#fff;border:none}button:hover{background:#055d55}
+input[type=range]{width:100%;accent-color:#007568;padding:0}#formula,textarea,code{font:15px/1.5 Consolas,monospace;background:#f0f6f7}
+#formula{flex:1 1 210px}textarea{width:100%;resize:vertical}code{display:block;overflow-wrap:anywhere;padding:12px 14px;border-radius:8px}#readout{padding:10px;background:#f2f7f8;border-radius:10px;font-variant-numeric:tabular-nums}
+#err,#csvnote{color:#a8440d}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:#adebdf}
+</style>
+<main><header><small>PROJECT X　/　DISCOVERY 0.4</small>
+<h1>跳变发生后，何时该跟随新读数？</h1>
+<p>固定模型复测 · 10 批共 12,000 条独立模拟序列 · 相对 V0.3 的平均误差降幅</p>
+<nav><a href="#trace">逐点查看</a><a href="#results">独立测试</a><a href="#lab">公式筛选</a><a href="#file">读数对比</a></nav>
+<div class="cards" id="cards"></div></header>
+<section id="trace"><h2>01　观察算法如何响应变化</h2>
+<p>前两次读数相差至少 11，最新读数与上次之差不超过 6，且最新读数仍在跳变前读数的同一变化方向，才启用候选公式。其他时刻沿用 V0.3。</p>
+<div class="bar"><select id="scene" aria-label="演示工况"><option value="step">阶跃</option><option value="spike">尖峰</option><option value="switch">连续切换</option><option value="server">模拟服务器请求量</option><option value="steady">稳定</option><option value="wave">周期</option></select><button id="next">换一条序列</button><button id="event">下个触发点</button></div>
+<p>灰线 · 观测　深蓝 · 模拟真值　<em>橙线 · V0.3</em>　<b>绿线 · 候选输出</b>　绿点 · 规则触发</p>
+<div id="graph"></div><input type="range" id="index" min="0" max="179" value="26" aria-label="采样序号">
+<div id="readout"></div>
+<p class="bar"><input id="formula" aria-label="候选公式" value="avg(x,b)" maxlength="640"><select id="mode" aria-label="公式启用条件"><option value="confirm">确认后启用</option><option value="always">始终启用</option></select><button id="apply">试算</button><button id="reset">恢复</button></p>
+<div id="err" role="status"></div><aside id="demo"></aside>
+<details><summary>如何编写公式</summary>
+<p>x、y、z 表示当前、前一次和前两次的读数。p 是上次候选输出，b 是 V0.3，v 是 V0.2，s 是慢速平滑。avg 取两数平均，fast 对第一项给 75% 权重，med 取三数中位数。near5(a,b,c,d) 在前两项绝对差不超过 5 时选 c，否则选 d。也支持 near2 和 near10。</p>
+<code>near5(x,y,b,fast(b,x))</code><p>上方试算仅改变演示曲线和下方 CSV 对比，不改动封存实验。横轴为采样序号，纵轴为无量纲模拟读数。</p></details></section>
+<section id="results"><h2>02　何时有效，何时回退</h2>
+<p>常规阶跃改善较明显。强化干扰的尖峰场景和服务器请求量的总体误差有所上升。表中负值代表退步。突变按模拟真值单步变化超过 6 标记，取当点及随后两点计算误差。</p>
+<div class="flow" id="stats"></div>
+<aside>各行均为 10 批结果。每批 400 条常规、400 条强化、200 条连续切换和 200 条模拟服务器序列。跳过开头 5 点。加权方式为每批独立计算均方根误差降幅，再对 10 批取平均。</aside>
+<details><summary>首批独立测试 · 查看原始 RMSE</summary><div class="flow" id="hold"></div></details>
+<p>通过条件是各工况总体误差回退不超过 1%，并且四个测试集的突变窗口误差全部下降。该容差是研发选择，不能当作生产验收标准。</p></section>
+<section id="lab"><h2>03　为什么没有选择第一轮的最优公式</h2>
+<p>两种搜索各评估 1,080 条表达式，分别使用进化和随机方法。训练前先排掉重复结构，筛选时同时考虑整体误差、突变误差和操作数量。</p>
+<code id="first"></code><p>首轮进化候选在常规工况下突变误差改善 20.02%，总体误差却增加 6.34%。将这条公式直接用于全部采样点会放大尖峰影响。</p>
+<div class="flow" id="trial"></div>
+<p>第二轮由开发者提出“等待下一点确认”的约束，程序组合阈值与公式，筛选 1,645 个组合。使用全新数据复验。下表列出第二轮验证集排名靠前的组合，不是最终测试排名。</p>
+<div class="flow" id="candidates"></div>
+<aside>V0.4 运行时使用 V0.3 的冻结模型。公式的生成、去重和选择由程序完成，本轮未调用语言模型。阈值依赖读数量纲，不可直接迁移到物理设备。</aside></section>
+<section id="file"><h2>04　对比自己的读数</h2><p>仅在本页本地计算。支持 UTF-8 单列 CSV，首行可写 reading。文件不超过 3 MB，最多 100,000 行。没有已知真值时只给出滤波读数。</p>
+<input type="file" id="upload" accept=".csv,.txt"><textarea rows="5" id="input" aria-label="输入数据">80
+81
+79
+98
+96
+95
+94</textarea>
+<div class="bar"><button id="go">按上方公式计算</button><button id="download" disabled>保存 CSV</button></div><p id="csvnote" role="status"></p>
+<textarea rows="6" id="output" readonly aria-label="输出预览"></textarea></section>
+<aside>离线研究版。硬件控制、实时保证与生产部署均不在本项目的验证范围内。</aside></main>
+<script>
+function Discovery(){
+"use strict";
+const names=["ema","prior","v02","slow","raw","median","history","quick"];
+const attrs=["jump","span","old","accel","trend","ratio","noise","level","product"];
+const kinds=["steady","wave","step","spike"];
+function rand(s){
+  return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return(s+0.5)/4294967296}
+}
+function generate(seed,mode,n){
+ const u=rand(seed), gauss=()=>Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u());
+ const output=[], shift=mode==="shift";
+ for(const k of (mode==="switch"||mode==="server"?[mode]:kinds)){
+  for(let trial=0;trial<n;trial++){
+   const start=u()*2*Math.PI,amp=4+6*u(),noise=(.9+1.3*u())*(shift?1.45:1);
+   const period=shift?18+Math.floor(u()*15):34+Math.floor(u()*47);
+   const base=k==="server"?20+120*u():55+45*u(),offset=Math.floor(u()*4);
+   let clean=[],raw=[],events=[];
+   for(let i=0;i<(k==="switch"?256:180);i++){
+    const t=k==="switch"?kinds[(offset+Math.floor(i/64))%4]:k;
+    let v=base;
+    if(t==="wave"||t==="spike")v+=amp*Math.sin(start+i*2*Math.PI/period);
+    if(t==="step")v+=amp*(Math.floor(i/(shift?15:25))%2?1:-1);
+    let x=v+noise*gauss();
+    if(t==="spike"&&u()<(shift?.11:.065))x+=(u()<.5?-1:1)*(10+12*u());
+    if(t==="server"){
+     v=base*(1+.25*Math.sin(start+2*Math.PI*i/period)+(i>=55&&i<94?.7:0));
+     x=Math.max(0,Math.round((v+Math.sqrt(v)*gauss())*(u()<.025?(u()<.5?.2:1.9):1)));
+    }
+    if(i>0&&Math.abs(v-clean[i-1])>6)events.push(i);
+    raw.push(x);clean.push(v);
+   }
+   output.push({k,raw,clean,events,trial})
+  }
+ }
+ return output
+}
+function med(a,b,c){return Math.max(Math.min(a,b),Math.min(Math.max(a,b),c))}
+const avg=(a,b)=>(a+b)/2, fast=(a,b)=>(3*a+b)/4;
+function stream(){
+ let y,z,state,level,activity=1;
+ return function push(x){
+  if(!Number.isFinite(x)||Math.abs(x)>1e12)throw Error("invalid reading");
+  if(!state){state=names.map(()=>x);y=z=level=x}
+  const d=x-y,o=y-z;
+  const f=[Math.abs(d),Math.abs(x-z),Math.abs(o),Math.abs(d-o),Math.abs(y-level),Math.abs(d)/Math.max(.3,activity),activity,Math.abs(x-level),d*o];
+  const [e,p,v,s]=state;
+  state=[avg(x,e),avg(x,med(y,z,p)),fast(avg(fast(med(x,y,z),v),x),med(v,x,y)),fast(s,x),x,med(x,y,z),avg(y,z),fast(x,e)];
+  z=y;y=x;level=fast(level,x);activity=.87*activity+.13*Math.abs(d);
+  return {f,state};
+ }
+}
+function materialize(series){
+ const all=[];
+ for(const s of series){
+  const push=stream();
+  s.raw.forEach((x,i)=>{
+   const {f,state}=push(x);
+   if(i>=5)all.push({f,state,target:s.clean[i],edge:s.events.some(j=>i>=j&&i<j+3)})
+  })
+ }
+ return all
+}
+function mix(v,m){return v[m[0]]*m[2]+v[m[1]]*(1-m[2])}
+function choose(row,tree){
+ let t=tree;
+ while(!t.m)t=row.f[t.j]<=t.cut?t.l:t.r;
+ return t.m
+}
+function predict(xs,tree){
+ const push=stream();
+ return xs.map(x=>{const row=push(x);return mix(row.state,choose(row,tree))})
+}
+const pairs=[];
+for(let a=0;a<names.length;a++)for(let b=a;b<names.length;b++)pairs.push([a,b]);
+const diag=names.map((_,i)=>pairs.findIndex(([a,b])=>a===i&&b===i));
+function stat(){return new Float64Array(pairs.length)}
+function add(c,r){
+ const a=r.state,y=r.target;
+ for(let i=0;i<pairs.length;i++){const [j,k]=pairs[i];c[i]+=(a[j]-y)*(a[k]-y)}
+}
+function best(c,blend){
+ let err=Infinity,m;
+ for(let i=0;i<pairs.length;i++){
+  const [a,b]=pairs[i];
+  if(!blend&&a!==b)continue;
+  const A=c[diag[a]],B=c[diag[b]],C=c[i];
+  const w=a===b?1:Math.min(1,Math.max(0,(B-C)/Math.max(1e-10,A+B-2*C)));
+  const value=A*w*w+B*(1-w)**2+2*C*w*(1-w);
+  if(value<err-1e-8){err=value;m=[a,b,w]}
+ }
+ return {err,m}
+}
+function fit(rows,features,depth,blend,minLeaf){
+ const sum=stat();for(const r of rows)add(sum,r);
+ const base=best(sum,blend);
+ let loss=base.err*.999,branch;
+ if(depth&&rows.length>=minLeaf*2){
+  for(const j of features){
+   const sorted=rows.slice().sort((a,b)=>a.f[j]-b.f[j]);
+   const c=stat(),d=stat();
+   for(let i=0;i<sorted.length-minLeaf;i++){
+    add(c,sorted[i]);
+    if(i+1<minLeaf||i%Math.max(1,Math.floor(rows.length/60))||sorted[i].f[j]===sorted[i+1].f[j])continue;
+    for(let p=0;p<c.length;p++)d[p]=sum[p]-c[p];
+    const err=best(c,blend).err+best(d,blend).err;
+    if(err<loss){loss=err;branch={j,cut:(sorted[i].f[j]+sorted[i+1].f[j])/2}}
+   }
+  }
+ }
+ if(!branch)return {m:base.m,n:rows.length};
+ const {j,cut}=branch, left=[],right=[];
+ for(const r of rows)(r.f[j]<=cut?left:right).push(r);
+ return {j,cut,l:fit(left,features,depth-1,blend,minLeaf),r:fit(right,features,depth-1,blend,minLeaf)}
+}
+function count(t){return t.m?1:count(t.l)+count(t.r)}
+function score(rows,tree){
+ let total=0,edges=0,n=0;
+ for(const r of rows){
+  const z=(mix(r.state,choose(r,tree))-r.target)**2;total+=z;
+  if(r.edge){edges+=z;n++}
+ }
+ return {error:Math.sqrt(total/rows.length),transition:n?Math.sqrt(edges/n):null,leaves:count(tree)}
+}
+
+
+function configure(code){
+ const limits={seed:[1,9999999],depth:[2,5],leaf:[20,200],transition:[0,1],cost:[0,.05],rounds:[1,4]};
+ const cfg={};
+ const lines=code.trim().split(/\r?\n/);
+ if(lines.shift().trim()!=="discover adaptive")throw Error("首行应为 discover adaptive");
+ for(const line of lines){
+  if(!line.trim())continue;
+  const pair=line.trim().split(/\s+/),k=pair[0],v=Number(pair[1]);
+  if(!Object.hasOwn(limits,k)||Object.hasOwn(cfg,k)||pair.length!==2||!(v>=limits[k][0]&&v<=limits[k][1])||(!["transition","cost"].includes(k)&&!Number.isInteger(v)))throw Error("无效参数 "+line);
+  cfg[k]=v
+ }
+ if(Object.keys(cfg).length!==6)throw Error("缺少配置");
+ return cfg
+}
+function train(code){
+ const cfg=configure(code),s=cfg.seed;
+ const trainRows=materialize(generate(s,"base",10).concat(generate(s+1,"switch",8)));
+ const val=materialize(generate(s+2,"base",6).concat(generate(s+3,"switch",6)));
+ const u=rand(s+4), history=[],models={},all=attrs.map((_,i)=>i);
+ const fitness=r=>r.error+cfg.transition*r.transition+cfg.cost*r.leaves;
+ for(const type of ["hard","blend"]){
+  let group=[],seen=new Set();
+  for(let g=0;g<cfg.rounds;g++){
+   const parents=group.slice().sort((a,b)=>a.fitness-b.fitness).slice(0,3);
+   for(let i=0;i<5;i++){
+    let ff,depth,key,parent="";
+    for(let tries=0;tries<200;tries++){
+     if(!g&&!tries){
+      ff=i===4?[0,1,2,5,8]:all.slice();
+      depth=Math.max(1,cfg.depth-i%4);
+     }else if(g&&tries<10){
+      const p=parents[(i+tries)%parents.length];
+      parent=p.id;
+      const j=Math.floor(u()*attrs.length);
+      ff=all.filter(x=>x===j?!p.ff.includes(x):p.ff.includes(x));
+      depth=Math.min(cfg.depth,Math.max(1,p.depth+Math.floor(3*u())-1))
+     }else{
+      ff=all.filter(()=>u()<.6);depth=1+Math.floor(u()*cfg.depth);parent=""
+     }
+     key=depth+":"+ff.join(",");
+     if(ff.length&&!seen.has(key))break
+    }
+    if(!ff.length||seen.has(key))throw Error("搜索预算超出");
+    seen.add(key);
+    const tree=fit(trainRows,ff,depth,type==="blend",cfg.leaf);
+    const r=score(val,tree),id=type+"-"+(g*5+i+1);
+    const item={id,parent,g:g+1,ff,depth,...r,fitness:fitness(r)};
+    history.push(item);group.push({...item,tree});
+   }
+  }
+  const top=group.sort((a,b)=>a.fitness-b.fitness)[0];
+  models[type]=top.tree
+ }
+ models.fixed=fit(trainRows,[],0,true,cfg.leaf);
+ models.v02={m:[2,2,1]};models.v01={m:[1,1,1]};models.ema={m:[0,0,1]};
+ return {code,cfg,models,history,names,attrs}
+}
+function test(frozen){
+ const {models,cfg}=frozen;
+ const results=[];
+ for(const [i,stage,n] of [[10,"base",100],[11,"shift",100],[12,"switch",200],[13,"server",200]]){
+  const data=generate(cfg.seed+i,stage,n);
+  const groups=Object.fromEntries([...new Set(data.map(s=>s.k))].map(k=>[k,data.filter(s=>s.k===k)]));
+  if(stage==="base"||stage==="shift")groups.all=data;
+  for(const [kind,dx] of Object.entries(groups)){
+   const rows=materialize(dx), stats={};
+   for(const [a,m] of Object.entries(models))stats[a]=score(rows,m);
+   results.push({stage,kind,series:dx.length,stats})
+  }
+ }
+ return results
+}
+return {names,attrs,train,test,predict,stream,choose,mix,generate,score,configure}
+}
+if(typeof module!=='undefined') module.exports=Discovery;
+
+"use strict";
+// PX 0.4 expressions. No eval, no external calls from formula text.
+function Expressions(){
+ const vars=['x','y','z','p','b','v','s'];
+ const arity={avg:2,fast:2,med:3,near2:4,near5:4,near10:4};
+ const ops=Object.keys(arity);
+ function parse(s){
+  if(typeof s!=='string'||s.length>640)throw Error("长度超过限制");
+  const tok=s.match(/[a-zA-Z0-9_]+|\S/g)||[];
+  let i=0;
+  function read(depth){
+   if(depth>7)throw Error("深度超过 7");
+   const k=tok[i++];
+   if(vars.includes(k))return [k];
+   if(!ops.includes(k)||tok[i++]!=="(")throw Error("未知符号或缺左括号");
+   const a=[k];
+   for(let j=0;j<arity[k];j++){
+    if(j&&tok[i++]!==",")throw Error("参数数量或分隔符错误");
+    a.push(read(depth+1));
+   }
+   if(tok[i++]!==")")throw Error("缺右括号或参数过多");
+   return a
+  }
+  const t=read(0);
+  if(i!==tok.length||size(t)>24)throw Error("多余内容或节点过多");
+  return t
+ }
+ function show(t){return t.length===1?t[0]:t[0]+'('+t.slice(1).map(show).join(',')+')'}
+ function size(t){return t.length===1?0:1+t.slice(1).reduce((n,a)=>n+size(a),0)}
+ function depth(t){return t.length===1?0:1+Math.max(...t.slice(1).map(depth))}
+ function exact(t){
+  // Linear coefficient map over variables and canonical nonlinear subtrees.
+  function key(t){return JSON.stringify([...form(t)].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0))}
+  function form([k,a,b,c,d]){
+   if(!a)return new Map([[k,1]]);
+   if(k==="fast"||k==="avg"){
+    let w=k==="fast"?.75:.5;
+    const m=new Map();
+    for(const [part,f] of [[a,w],[b,1-w]])for(const [atom,n] of form(part))m.set(atom,(m.get(atom)||0)+f*n);
+    return m
+   }
+   if(k==="med"){
+    const [u,v,w]=[a,b,c].map(key).sort();
+    if(u===v||v===w)return new Map(JSON.parse(v));
+    return new Map([[JSON.stringify([k,u,v,w]),1]])
+   }
+   const [u,v]=[key(a),key(b)].sort(),l=key(c),r=key(d);
+   if(u===v||l===r)return new Map(JSON.parse(l));
+   return new Map([[JSON.stringify([k,u,v,l,r]),1]])
+  }
+  return key(t)
+ }
+ function compile(t){
+  if(t.length===1){const i=vars.indexOf(t[0]);return row=>row[i]}
+  const k=t[0],[a,b,c,d]=t.slice(1).map(compile);
+  if(k==="avg")return row=>(a(row)+b(row))/2;
+  if(k==="fast")return row=>(3*a(row)+b(row))/4;
+  if(k==="med")return row=>{
+   const x=a(row),y=b(row),z=c(row);return Math.max(Math.min(x,y),Math.min(Math.max(x,y),z))
+  };
+  const limit=Number(k.slice(4));
+  return row=>Math.abs(a(row)-b(row))<=limit?c(row):d(row)
+ }
+ function stream(E,model){
+  const step=E.stream();
+  let y,z;
+  return x=>{
+   if(y===undefined)y=z=x;
+   const r=step(x),b=E.mix(r.state,E.choose(r,model.models.blend));
+   const row=[x,y,z,0,b,r.state[2],r.state[3]];
+   z=y;y=x;return row
+  }
+ }
+ function predictor(E,model,s){
+  const step=stream(E,model),fn=compile(parse(s));
+  let p;
+  return x=>{const row=step(x);row[3]=p===undefined?x:p;p=fn(row);return {x,b:row[4],v:row[5],output:p}}
+ }
+ function config(s){
+  const lines=s.trim().split(/\r?\n/);
+  if(lines.shift().trim()!=="discover expressions")throw Error("首行应为 discover expressions");
+  const limits={seed:[1,100000000],rounds:[2,10],budget:[12,64],trials:[1,10],max_nodes:[3,12],transition:[0,.5],complexity:[0,.1],tolerance:[0,.2]};
+  let result={};
+  for(let l of lines){
+   if(!l.trim()||l.trim().startsWith("#"))continue;
+   const [k,v,...extra]=l.trim().split(/\s+/),n=Number(v);
+   if(!Object.hasOwn(limits,k)||Object.hasOwn(result,k)||extra.length||!(n>=limits[k][0]&&n<=limits[k][1])||(!['transition','complexity','tolerance'].includes(k)&&!Number.isInteger(n)))throw Error("配置错误 "+l);
+   result[k]=n
+  }
+  if(Object.keys(result).length!==8)throw Error("配置不完整");
+  return result
+ }
+ return {parse,show,size,depth,exact,compile,stream,predictor,config,ops,vars,arity}
+}
+if(typeof module!=="undefined")module.exports=Expressions;
+
+"use strict";
+function Replay(E,L,M,config){
+ const {jump,agree,formula}=config;
+ return function run(xs,custom=formula,mode="confirm"){
+  if(!["confirm","always"].includes(mode))throw Error("unknown mode");
+  const step=L.stream(E,M),op=L.compile(L.parse(custom));
+  let p;
+  return xs.map((x,i)=>{
+   const r=step(x);r[3]=i?p:x;
+   const [,y,z,,b,v]=r;
+   const fired=mode==="always"||(Math.abs(y-z)>=jump&&Math.abs(x-y)<=agree&&(y-z)*(x-z)>0);
+   p=fired?op(r):b;
+   return {index:i,reading:x,v02:v,v03:b,v04:p,active:+fired}
+  })
+ }
+}
+function parseCSV(text){
+ if(text.length>3000000)throw Error("文件超过 3 MB");
+ const lines=text.trim().split(/\r?\n/);
+ if(lines[0].trim()==="reading")lines.shift();
+ if(!lines.length||lines.length>100000)throw Error("请提供 1 至 100000 行读数");
+ return lines.map((s,i)=>{
+  const x=Number(s);
+  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s.trim())||!Number.isFinite(x)||Math.abs(x)>1e12)throw Error("第 "+(i+1)+" 个读数无效");
+  return x
+ })
+}
+function asCSV(data){
+ const keys=Object.keys(data[0]);
+ return [keys.join(","),...data.map(r=>keys.map(k=>r[k]).join(","))].join("\r\n")+"\r\n"
+}
+if(typeof module!=="undefined")module.exports={Replay,parseCSV,asCSV};
+
+const D={"model":{"code":"discover adaptive\nseed 370280\ndepth 5\nleaf 64\nrounds 3\ntransition 0.12\ncost 0.003","cfg":{"seed":370280,"depth":5,"leaf":64,"rounds":3,"transition":0.12,"cost":0.003},"models":{"hard":{"j":6,"cut":2.8738176183433772,"l":{"j":4,"cut":1.732068679136752,"l":{"m":[0,0,1],"n":4801},"r":{"m":[2,2,1],"n":2400}},"r":{"j":0,"cut":8.08200933950532,"l":{"m":[2,2,1],"n":1591},"r":{"m":[3,3,1],"n":216}}},"blend":{"j":6,"cut":2.8738176183433772,"l":{"j":4,"cut":1.732068679136752,"l":{"j":7,"cut":5.656914089833748,"l":{"m":[0,6,0.7615274513038159],"n":4641},"r":{"m":[3,4,0.49517837690013833],"n":160}},"r":{"j":3,"cut":10.59718830024497,"l":{"m":[1,2,0.691257428610797],"n":2321},"r":{"m":[4,5,0.0878534940383307],"n":79}}},"r":{"j":7,"cut":10.606881664500861,"l":{"j":4,"cut":6.0814155727337535,"l":{"m":[1,2,0.16104359760487305],"n":1429},"r":{"m":[4,5,0.8162784823336874],"n":252}},"r":{"m":[3,5,0.26032435031582785],"n":126}}},"fixed":{"m":[2,3,0.920723056262815],"n":9008},"v02":{"m":[2,2,1]},"v01":{"m":[1,1,1]},"ema":{"m":[0,0,1]}},"history":[{"id":"hard-1","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":5,"error":1.6761421209436307,"transition":4.466625183386971,"leaves":17,"fitness":2.2631371429500673},{"id":"hard-2","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":4,"error":1.6363191742901158,"transition":5.287902392681241,"leaves":12,"fitness":2.3068674614118647},{"id":"hard-3","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":3,"error":1.6332673064673433,"transition":5.2565101723707555,"leaves":8,"fitness":2.288048527151834},{"id":"hard-4","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":2,"error":1.6368402385310843,"transition":4.5271259540716615,"leaves":4,"fitness":2.1920953530196834},{"id":"hard-5","parent":"","g":1,"ff":[0,1,2,5,8],"depth":5,"error":1.6895823583433622,"transition":5.041220756253274,"leaves":12,"fitness":2.330528849093755},{"id":"hard-6","parent":"hard-4","g":2,"ff":[0,1,2,3,4,5,7,8],"depth":2,"error":1.6806474067262398,"transition":5.495771484460241,"leaves":4,"fitness":2.3521399848614686},{"id":"hard-7","parent":"hard-1","g":2,"ff":[0,1,2,4,5,6,7,8],"depth":4,"error":1.6309245221673192,"transition":5.329789604596887,"leaves":12,"fitness":2.3064992747189454},{"id":"hard-8","parent":"hard-3","g":2,"ff":[0,2,3,4,5,6,7,8],"depth":4,"error":1.6363191742901158,"transition":5.287902392681241,"leaves":12,"fitness":2.3068674614118647},{"id":"hard-9","parent":"hard-4","g":2,"ff":[0,1,2,3,5,6,7,8],"depth":2,"error":1.639574584449259,"transition":4.664756855601236,"leaves":4,"fitness":2.2113454071214074},{"id":"hard-10","parent":"hard-1","g":2,"ff":[0,1,2,3,4,6,7,8],"depth":5,"error":1.673592583949316,"transition":4.392841317521551,"leaves":17,"fitness":2.2517335420519022},{"id":"hard-11","parent":"hard-4","g":3,"ff":[0,2,3,4,5,6,7,8],"depth":3,"error":1.6332673064673433,"transition":5.2565101723707555,"leaves":8,"fitness":2.288048527151834},{"id":"hard-12","parent":"hard-9","g":3,"ff":[0,1,2,3,5,7,8],"depth":3,"error":1.6482557164281595,"transition":5.239213674038833,"leaves":6,"fitness":2.294961357312819},{"id":"hard-13","parent":"hard-10","g":3,"ff":[0,1,2,3,4,7,8],"depth":4,"error":1.7026204281084312,"transition":5.840824550900273,"leaves":9,"fitness":2.4305193742164644},{"id":"hard-14","parent":"hard-4","g":3,"ff":[0,1,3,4,5,6,7,8],"depth":3,"error":1.6332673064673433,"transition":5.2565101723707555,"leaves":8,"fitness":2.288048527151834},{"id":"hard-15","parent":"hard-9","g":3,"ff":[0,1,2,5,6,7,8],"depth":2,"error":1.639574584449259,"transition":4.664756855601236,"leaves":4,"fitness":2.2113454071214074},{"id":"blend-1","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":5,"error":1.571055027485092,"transition":4.599702676206098,"leaves":20,"fitness":2.183019348629824},{"id":"blend-2","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":4,"error":1.5719440582444328,"transition":4.6176901905241134,"leaves":14,"fitness":2.1680668811073263},{"id":"blend-3","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":3,"error":1.6010130625871304,"transition":4.6028017664402645,"leaves":8,"fitness":2.177349274559962},{"id":"blend-4","parent":"","g":1,"ff":[0,1,2,3,4,5,6,7,8],"depth":2,"error":1.6190667149068816,"transition":4.7553954482767145,"leaves":4,"fitness":2.201714168700087},{"id":"blend-5","parent":"","g":1,"ff":[0,1,2,5,8],"depth":5,"error":1.623022103540772,"transition":4.7130976606777555,"leaves":14,"fitness":2.2305938228221023},{"id":"blend-6","parent":"blend-2","g":2,"ff":[0,1,2,3,4,5,6,7],"depth":3,"error":1.6010130625871304,"transition":4.6028017664402645,"leaves":8,"fitness":2.177349274559962},{"id":"blend-7","parent":"blend-3","g":2,"ff":[0,1,2,3,4,5,6,8],"depth":2,"error":1.6190667149068816,"transition":4.7553954482767145,"leaves":4,"fitness":2.201714168700087},{"id":"blend-8","parent":"blend-1","g":2,"ff":[0,1,2,3,5,6,7,8],"depth":5,"error":1.5798724413155445,"transition":4.602107363922056,"leaves":21,"fitness":2.1951253249861913},{"id":"blend-9","parent":"blend-2","g":2,"ff":[0,2,3,4,5,6,7,8],"depth":3,"error":1.6010130625871304,"transition":4.6028017664402645,"leaves":8,"fitness":2.177349274559962},{"id":"blend-10","parent":"blend-3","g":2,"ff":[1,2,3,4,5,6,7,8],"depth":4,"error":1.576219257659974,"transition":4.581037436983719,"leaves":14,"fitness":2.1679437500980203},{"id":"blend-11","parent":"blend-10","g":3,"ff":[1,2,3,4,6,7,8],"depth":3,"error":1.5927064012209686,"transition":4.568686610683682,"leaves":7,"fitness":2.1619487945030103},{"id":"blend-12","parent":"blend-3","g":3,"ff":[0,2,3,4,5,6,7,8],"depth":4,"error":1.5789699403872028,"transition":4.5879302065447405,"leaves":14,"fitness":2.171521565172571},{"id":"blend-13","parent":"blend-3","g":3,"ff":[0,1,3,4,5,6,7,8],"depth":2,"error":1.6190667149068816,"transition":4.7553954482767145,"leaves":4,"fitness":2.201714168700087},{"id":"blend-14","parent":"blend-10","g":3,"ff":[1,2,3,5,6,7,8],"depth":4,"error":1.5725035482431782,"transition":4.577943586678014,"leaves":14,"fitness":2.1638567786445395},{"id":"blend-15","parent":"blend-2","g":3,"ff":[0,1,2,3,4,5,7,8],"depth":3,"error":1.6303340329890998,"transition":4.64084069635388,"leaves":7,"fitness":2.2082349165515653}],"names":["ema","prior","v02","slow","raw","median","history","quick"],"attrs":["jump","span","old","accel","trend","ratio","noise","level","product"]},"stress":{"passes":10,"summary":[{"stage":"base","kind":"all","avg":0.004090016779653971,"worst":0.0026821135700113574,"best":0.006025140815851704,"edge":0.027099082649892414,"passes":10},{"stage":"base","kind":"steady","avg":-1.653981488436429e-8,"worst":-0.000003839418839080011,"best":0.000003674020690236368,"edge":null,"passes":10},{"stage":"base","kind":"wave","avg":-0.000003868085738079064,"worst":-0.000027174241414407163,"best":0.0000037101690201213344,"edge":null,"passes":10},{"stage":"base","kind":"step","avg":0.020206212896553555,"worst":0.017950587493050674,"best":0.024068759729368838,"edge":0.027099082649892414,"passes":10},{"stage":"base","kind":"spike","avg":-0.005026705400367049,"worst":-0.007242229901791353,"best":-0.0018759634246865442,"edge":null,"passes":10},{"stage":"shift","kind":"all","avg":0.001269819896175617,"worst":0.00017496883258216744,"best":0.0023079938969563507,"edge":0.012404493821304796,"passes":10},{"stage":"shift","kind":"steady","avg":-0.0002093287806553379,"worst":-0.0005199424513229189,"best":-0.00003805786200627992,"edge":null,"passes":10},{"stage":"shift","kind":"wave","avg":-0.00018226053513212826,"worst":-0.00041315233130845286,"best":0.00001639349153070846,"edge":null,"passes":10},{"stage":"shift","kind":"step","avg":0.009695922472088291,"worst":0.008026967772486238,"best":0.010630382270874539,"edge":0.012404493821304796,"passes":10},{"stage":"shift","kind":"spike","avg":-0.00621217050720504,"worst":-0.008952224440826217,"best":-0.004064315172079169,"edge":null,"passes":10},{"stage":"switch","kind":"all","avg":0.0041063226884360034,"worst":0.0025653491710216914,"best":0.00516471662568696,"edge":0.01991502766745982,"passes":10},{"stage":"server","kind":"all","avg":-0.004192844191041223,"worst":-0.0051633295859676576,"best":-0.0035058908080243256,"edge":0.0038968781135356066,"passes":10}],"defaultMode":"confirm"},"follow":{"rows":[{"stage":"base","kind":"all","arm":"baseline","rmse":1.5398759426326463,"transition":4.3398249030636915,"gain":0,"edgeGain":0},{"stage":"base","kind":"all","arm":"v02","rmse":1.6875559701781557,"transition":5.125021130443439,"gain":-0.09590384748334246,"edgeGain":-0.18092808924743475},{"stage":"base","kind":"all","arm":"evolve","rmse":1.6480751468112687,"transition":3.4942648158494545,"gain":-0.07026488380202878,"edgeGain":0.1948373738805258},{"stage":"base","kind":"all","arm":"confirm","rmse":1.5362346384528445,"transition":4.223185031399499,"gain":0.002364673724025046,"edgeGain":0.026876630801821233},{"stage":"base","kind":"steady","arm":"baseline","rmse":0.890792746150404,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"steady","arm":"v02","rmse":0.9865178856308107,"transition":null,"gain":-0.10746061852668487,"edgeGain":null},{"stage":"base","kind":"steady","arm":"evolve","rmse":0.98802998232476,"transition":null,"gain":-0.10915809159265222,"edgeGain":null},{"stage":"base","kind":"steady","arm":"confirm","rmse":0.890792746150404,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"wave","arm":"baseline","rmse":1.108323980244631,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"wave","arm":"v02","rmse":1.1049909127677953,"transition":null,"gain":0.0030073043047395,"edgeGain":null},{"stage":"base","kind":"wave","arm":"evolve","rmse":1.1056768050800585,"transition":null,"gain":0.0023884488757413003,"edgeGain":null},{"stage":"base","kind":"wave","arm":"confirm","rmse":1.108323980244631,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"step","arm":"baseline","rmse":1.7388719834517696,"transition":4.3398249030636915,"gain":0,"edgeGain":0},{"stage":"base","kind":"step","arm":"v02","rmse":2.0030571166337614,"transition":5.125021130443439,"gain":-0.1519290296790956,"edgeGain":-0.18092808924743475},{"stage":"base","kind":"step","arm":"evolve","rmse":1.5271309751734183,"transition":3.4942648158494545,"gain":0.12176917581824065,"edgeGain":0.1948373738805258},{"stage":"base","kind":"step","arm":"confirm","rmse":1.7040602011829529,"transition":4.223185031399499,"gain":0.020019749929901742,"edgeGain":0.026876630801821233},{"stage":"base","kind":"spike","arm":"baseline","rmse":2.106965148782084,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"spike","arm":"v02","rmse":2.2770420157453626,"transition":null,"gain":-0.08072125305992373,"edgeGain":null},{"stage":"base","kind":"spike","arm":"evolve","rmse":2.516694915866667,"transition":null,"gain":-0.19446442544216946,"edgeGain":null},{"stage":"base","kind":"spike","arm":"confirm","rmse":2.1247005733736595,"transition":null,"gain":-0.008417521572118503,"edgeGain":null},{"stage":"shift","kind":"all","arm":"baseline","rmse":2.3246356791669007,"transition":5.915578066561839,"gain":0,"edgeGain":0},{"stage":"shift","kind":"all","arm":"v02","rmse":2.376249052850915,"transition":5.231166966984887,"gain":-0.022202779621153912,"edgeGain":0.11569640225790057},{"stage":"shift","kind":"all","arm":"evolve","rmse":2.3163357281300985,"transition":4.431878668007563,"gain":0.003570430889960674,"edgeGain":0.2508122421612481},{"stage":"shift","kind":"all","arm":"confirm","rmse":2.3191960045272597,"transition":5.834047990843647,"gain":0.002340011679417442,"edgeGain":0.013782266889358685},{"stage":"shift","kind":"steady","arm":"baseline","rmse":1.429049914514821,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"steady","arm":"v02","rmse":1.4749072184152765,"transition":null,"gain":-0.03208936471335533,"edgeGain":null},{"stage":"shift","kind":"steady","arm":"evolve","rmse":1.4864951605617547,"transition":null,"gain":-0.04019820823853948,"edgeGain":null},{"stage":"shift","kind":"steady","arm":"confirm","rmse":1.4292271300057522,"transition":null,"gain":-0.00012400930795442022,"edgeGain":null},{"stage":"shift","kind":"wave","arm":"baseline","rmse":1.8560823880344393,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"wave","arm":"v02","rmse":1.7851853174497752,"transition":null,"gain":0.038197157109896906,"edgeGain":null},{"stage":"shift","kind":"wave","arm":"evolve","rmse":1.8008862118332452,"transition":null,"gain":0.029737999001028137,"edgeGain":null},{"stage":"shift","kind":"wave","arm":"confirm","rmse":1.8560840829129657,"transition":null,"gain":-9.131483265090168e-7,"edgeGain":null},{"stage":"shift","kind":"step","arm":"baseline","rmse":2.871541312875484,"transition":5.915578066561839,"gain":0,"edgeGain":0},{"stage":"shift","kind":"step","arm":"v02","rmse":2.6097554305437045,"transition":5.231166966984887,"gain":0.09116563329873673,"edgeGain":0.11569640225790057},{"stage":"shift","kind":"step","arm":"evolve","rmse":2.3222320336428304,"transition":4.431878668007563,"gain":0.1912942282145299,"edgeGain":0.2508122421612481},{"stage":"shift","kind":"step","arm":"confirm","rmse":2.840078299568717,"transition":5.834047990843647,"gain":0.010956838115367629,"edgeGain":0.013782266889358685},{"stage":"shift","kind":"spike","arm":"baseline","rmse":2.807623401121667,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"spike","arm":"v02","rmse":3.2269454468390877,"transition":null,"gain":-0.14935124331486138,"edgeGain":null},{"stage":"shift","kind":"spike","arm":"evolve","rmse":3.2582240857907023,"transition":null,"gain":-0.1604918538893132,"edgeGain":null},{"stage":"shift","kind":"spike","arm":"confirm","rmse":2.8215062236316935,"transition":null,"gain":-0.004944688274246545,"edgeGain":null},{"stage":"switch","kind":"all","arm":"baseline","rmse":1.5952163408325726,"transition":4.22513036488413,"gain":0,"edgeGain":0},{"stage":"switch","kind":"all","arm":"v02","rmse":1.7286853793726724,"transition":4.799924844691375,"gain":-0.08366829947995646,"edgeGain":-0.13604183307205675},{"stage":"switch","kind":"all","arm":"evolve","rmse":1.6662329684729473,"transition":3.496739672530434,"gain":-0.04451849308621658,"edgeGain":0.17239484452538822},{"stage":"switch","kind":"all","arm":"confirm","rmse":1.5883262199438382,"transition":4.147346204809371,"gain":0.004319239160462951,"edgeGain":0.018409884040795133},{"stage":"server","kind":"all","arm":"baseline","rmse":9.34512740223883,"transition":33.51238513290198,"gain":0,"edgeGain":0},{"stage":"server","kind":"all","arm":"v02","rmse":9.820746606351252,"transition":24.64181144701796,"gain":-0.05089488710431889,"edgeGain":0.2646953850257294},{"stage":"server","kind":"all","arm":"evolve","rmse":9.190241519287753,"transition":28.660747247336158,"gain":0.016573972326366704,"edgeGain":0.14477148869963763},{"stage":"server","kind":"all","arm":"confirm","rmse":9.377330105122631,"transition":33.36527835613479,"gain":-0.0034459351379292347,"edgeGain":0.004389624199644615}],"pass":true,"checks":[]},"lock":{"chosen":{"jump":11,"agree":6,"formula":"avg(x,b)"},"seed":491927,"limit":0.01,"count":1645,"shortlist":20},"primary":[{"stage":"base","kind":"all","series":400,"arm":"baseline","rmse":1.522087403662129,"transition":4.502299632685156,"gain":0,"edgeGain":0},{"stage":"base","kind":"all","series":400,"arm":"v02","rmse":1.6857513613461252,"transition":5.436033358299708,"gain":-0.10752599179930278,"edgeGain":-0.2073904008600327},{"stage":"base","kind":"all","series":400,"arm":"evolve","rmse":1.6186274589196625,"transition":3.6007193713907486,"gain":-0.06342609171146085,"edgeGain":0.2002488361168241},{"stage":"base","kind":"all","series":400,"arm":"random","rmse":1.6168673011253811,"transition":3.4870475898842135,"gain":-0.06226968125168919,"edgeGain":0.22549632979345924},{"stage":"base","kind":"all","series":400,"arm":"balanced","rmse":1.522087403662129,"transition":4.502299632685156,"gain":0,"edgeGain":0},{"stage":"base","kind":"all","series":400,"arm":"precise","rmse":1.5783832314771293,"transition":3.73425751839932,"gain":-0.03698593633949865,"edgeGain":0.17058884946486297},{"stage":"base","kind":"steady","series":100,"arm":"baseline","rmse":0.8320962262693011,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"steady","series":100,"arm":"v02","rmse":0.9219086076799748,"transition":null,"gain":-0.10793509040816951,"edgeGain":null},{"stage":"base","kind":"steady","series":100,"arm":"evolve","rmse":0.9231974150606058,"transition":null,"gain":-0.10948395860387006,"edgeGain":null},{"stage":"base","kind":"steady","series":100,"arm":"random","rmse":0.9398245107618137,"transition":null,"gain":-0.12946613755900782,"edgeGain":null},{"stage":"base","kind":"steady","series":100,"arm":"balanced","rmse":0.8320962262693011,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"steady","series":100,"arm":"precise","rmse":0.90713677878927,"transition":null,"gain":-0.09018254157504457,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"baseline","rmse":1.113647688590885,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"v02","rmse":1.1026383390840415,"transition":null,"gain":0.009885845963343964,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"evolve","rmse":1.1036732167039782,"transition":null,"gain":0.008956577550596534,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"random","rmse":1.1360835494911592,"transition":null,"gain":-0.020146282464486243,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"balanced","rmse":1.113647688590885,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"wave","series":100,"arm":"precise","rmse":1.1232047410624062,"transition":null,"gain":-0.008581755764800025,"edgeGain":null},{"stage":"base","kind":"step","series":100,"arm":"baseline","rmse":1.7752828301090724,"transition":4.502299632685156,"gain":0,"edgeGain":0},{"stage":"base","kind":"step","series":100,"arm":"v02","rmse":2.087730203217031,"transition":5.436033358299708,"gain":-0.17599864529121922,"edgeGain":-0.2073904008600327},{"stage":"base","kind":"step","series":100,"arm":"evolve","rmse":1.5395290985820067,"transition":3.6007193713907486,"gain":0.13279784354844526,"edgeGain":0.2002488361168241},{"stage":"base","kind":"step","series":100,"arm":"random","rmse":1.5361270263996942,"transition":3.4870475898842135,"gain":0.13471419857909883,"edgeGain":0.22549632979345924},{"stage":"base","kind":"step","series":100,"arm":"balanced","rmse":1.7752828301090724,"transition":4.502299632685156,"gain":0,"edgeGain":0},{"stage":"base","kind":"step","series":100,"arm":"precise","rmse":1.586661427898463,"transition":3.73425751839932,"gain":0.10624864895416164,"edgeGain":0.17058884946486297},{"stage":"base","kind":"spike","series":100,"arm":"baseline","rmse":2.0451835679449926,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"spike","series":100,"arm":"v02","rmse":2.2232153336921954,"transition":null,"gain":-0.08704928424889014,"edgeGain":null},{"stage":"base","kind":"spike","series":100,"arm":"evolve","rmse":2.45749496871303,"transition":null,"gain":-0.20160117029608693,"edgeGain":null},{"stage":"base","kind":"spike","series":100,"arm":"random","rmse":2.4338030516262315,"transition":null,"gain":-0.19001692061887887,"edgeGain":null},{"stage":"base","kind":"spike","series":100,"arm":"balanced","rmse":2.0451835679449926,"transition":null,"gain":0,"edgeGain":null},{"stage":"base","kind":"spike","series":100,"arm":"precise","rmse":2.3158570744056624,"transition":null,"gain":-0.1323468028508774,"edgeGain":null},{"stage":"shift","kind":"all","series":400,"arm":"baseline","rmse":2.2329948317280994,"transition":5.457607596000786,"gain":0,"edgeGain":0},{"stage":"shift","kind":"all","series":400,"arm":"v02","rmse":2.3151474614611565,"transition":5.047013223305523,"gain":-0.03679033581527813,"edgeGain":0.07523339952035712},{"stage":"shift","kind":"all","series":400,"arm":"evolve","rmse":2.2520465226831314,"transition":4.190729437122707,"gain":-0.008531901052492907,"edgeGain":0.23213067934866172},{"stage":"shift","kind":"all","series":400,"arm":"random","rmse":2.243359098507795,"transition":4.236967675049299,"gain":-0.004641419958717474,"edgeGain":0.22365842532283653},{"stage":"shift","kind":"all","series":400,"arm":"balanced","rmse":2.2329948317280994,"transition":5.457607596000786,"gain":0,"edgeGain":0},{"stage":"shift","kind":"all","series":400,"arm":"precise","rmse":2.2178629745867093,"transition":4.533010467951658,"gain":0.006776485519081832,"edgeGain":0.16941436550452116},{"stage":"shift","kind":"steady","series":100,"arm":"baseline","rmse":1.3063424802923602,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"steady","series":100,"arm":"v02","rmse":1.3535477597930825,"transition":null,"gain":-0.03613545468578638,"edgeGain":null},{"stage":"shift","kind":"steady","series":100,"arm":"evolve","rmse":1.3675053885011188,"transition":null,"gain":-0.04681996423715029,"edgeGain":null},{"stage":"shift","kind":"steady","series":100,"arm":"random","rmse":1.4558041507625556,"transition":null,"gain":-0.11441231738613133,"edgeGain":null},{"stage":"shift","kind":"steady","series":100,"arm":"balanced","rmse":1.3063424802923602,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"steady","series":100,"arm":"precise","rmse":1.4116519687471722,"transition":null,"gain":-0.08061399674551173,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"baseline","rmse":1.817087002385478,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"v02","rmse":1.7430113414797948,"transition":null,"gain":0.04076616078835871,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"evolve","rmse":1.758839034708751,"transition":null,"gain":0.03205568451057039,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"random","rmse":1.7785373399490816,"transition":null,"gain":0.02121508897801161,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"balanced","rmse":1.817087002385478,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"wave","series":100,"arm":"precise","rmse":1.777081279372912,"transition":null,"gain":0.0220164048061795,"edgeGain":null},{"stage":"shift","kind":"step","series":100,"arm":"baseline","rmse":2.693541416064499,"transition":5.457607596000786,"gain":0,"edgeGain":0},{"stage":"shift","kind":"step","series":100,"arm":"v02","rmse":2.5385143930196143,"transition":5.047013223305523,"gain":0.05755509164265715,"edgeGain":0.07523339952035712},{"stage":"shift","kind":"step","series":100,"arm":"evolve","rmse":2.2344805014242053,"transition":4.190729437122707,"gain":0.17043024172653043,"edgeGain":0.23213067934866172},{"stage":"shift","kind":"step","series":100,"arm":"random","rmse":2.317997198953829,"transition":4.236967675049299,"gain":0.13942396239793975,"edgeGain":0.22365842532283653},{"stage":"shift","kind":"step","series":100,"arm":"balanced","rmse":2.693541416064499,"transition":5.457607596000786,"gain":0,"edgeGain":0},{"stage":"shift","kind":"step","series":100,"arm":"precise","rmse":2.3991701210084058,"transition":4.533010467951658,"gain":0.10928782950967042,"edgeGain":0.16941436550452116},{"stage":"shift","kind":"spike","series":100,"arm":"baseline","rmse":2.7715631805874685,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"spike","series":100,"arm":"v02","rmse":3.182042689076373,"transition":null,"gain":-0.14810396940036497,"edgeGain":null},{"stage":"shift","kind":"spike","series":100,"arm":"evolve","rmse":3.2140885663710614,"transition":null,"gain":-0.1596663532273488,"edgeGain":null},{"stage":"shift","kind":"spike","series":100,"arm":"random","rmse":3.0781436565083347,"transition":null,"gain":-0.11061644853280317,"edgeGain":null},{"stage":"shift","kind":"spike","series":100,"arm":"balanced","rmse":2.7715631805874685,"transition":null,"gain":0,"edgeGain":null},{"stage":"shift","kind":"spike","series":100,"arm":"precise","rmse":2.961227494176268,"transition":null,"gain":-0.06843225329202052,"edgeGain":null},{"stage":"switch","kind":"all","series":200,"arm":"baseline","rmse":1.6363258619436307,"transition":4.523090546280582,"gain":0,"edgeGain":0},{"stage":"switch","kind":"all","series":200,"arm":"v02","rmse":1.7498839927884158,"transition":4.974083672543591,"gain":-0.06939823753069607,"edgeGain":-0.09970906433298543},{"stage":"switch","kind":"all","series":200,"arm":"evolve","rmse":1.689185818695759,"transition":3.630783238590736,"gain":-0.032304052622709856,"edgeGain":0.19727823234129294},{"stage":"switch","kind":"all","series":200,"arm":"random","rmse":1.6954073352404693,"transition":3.5418480381496424,"gain":-0.036106178280810974,"edgeGain":0.21694071743441723},{"stage":"switch","kind":"all","series":200,"arm":"balanced","rmse":1.6363258619436307,"transition":4.523090546280582,"gain":0,"edgeGain":0},{"stage":"switch","kind":"all","series":200,"arm":"precise","rmse":1.6654708756487802,"transition":3.7770119667212207,"gain":-0.017811252870214345,"edgeGain":0.16494884900610163},{"stage":"server","kind":"all","series":200,"arm":"baseline","rmse":9.34079107265136,"transition":33.05985510539593,"gain":0,"edgeGain":0},{"stage":"server","kind":"all","series":200,"arm":"v02","rmse":9.559250252437433,"transition":23.504690439684246,"gain":-0.023387652939341974,"edgeGain":0.2890262112537849},{"stage":"server","kind":"all","series":200,"arm":"evolve","rmse":9.128498012528544,"transition":27.864085393152532,"gain":0.022727524732287674,"edgeGain":0.15716250708537927},{"stage":"server","kind":"all","series":200,"arm":"random","rmse":9.228833772086173,"transition":27.07683279974086,"gain":0.011985847846761488,"edgeGain":0.1809754545681158},{"stage":"server","kind":"all","series":200,"arm":"balanced","rmse":9.34079107265136,"transition":33.05985510539593,"gain":0,"edgeGain":0},{"stage":"server","kind":"all","series":200,"arm":"precise","rmse":9.148637461923261,"transition":28.46432813121479,"gain":0.020571449380845208,"edgeGain":0.13900626483481093}],"frozen":{"cfg":{"seed":481927,"rounds":6,"budget":36,"trials":5,"max_nodes":9,"transition":0.15,"complexity":0.0006,"tolerance":0.01},"picks":[{"evolve":"fast(fast(b,near10(p,z,x,v)),b)","random":"fast(b,near10(p,z,x,v))"},{"evolve":"avg(avg(near5(b,x,b,avg(b,b)),x),fast(b,b))","random":"fast(b,x)"},{"evolve":"near5(y,fast(x,fast(y,b)),v,fast(med(b,near2(b,s,avg(b,b),med(v,y,p)),x),avg(x,x)))","random":"fast(b,x)"},{"evolve":"near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))","random":"med(near10(b,b,med(y,b,b),x),med(near10(b,z,x,x),z,fast(x,s)),v)"},{"evolve":"near5(x,y,b,fast(b,x))","random":"fast(b,x)"}],"locked":{"baseline":"b","v02":"v","evolve":"near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))","random":"fast(b,near10(p,z,x,v))","guarded":"near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))"},"calibrationBaseline":{"formula":"b","nodes":0,"rmse":1.8995458736663287,"transition":5.647864434992924,"loss":2.746725538915267}},"top":[{"jump":"11","agree":"6","formula":"avg(x,b)","worst":-0.006900158017633329,"event":0.009110242799127533},{"jump":"11","agree":"4","formula":"fast(v,y)","worst":-0.006316083725587562,"event":0.0077626866296678365},{"jump":"11","agree":"4","formula":"avg(y,v)","worst":-0.009645104412900452,"event":0.00874033446784006},{"jump":"13","agree":"6","formula":"fast(v,y)","worst":-0.00931132942452928,"event":0.008171956188914864},{"jump":"13","agree":"4","formula":"avg(y,v)","worst":-0.009002842338876382,"event":0.006643495548296574}]};
+const $=id=>document.getElementById(id),engine=Discovery(),language=Expressions(),run=Replay(engine,language,D.model,D.lock.chosen);
+const group={base:"常规",shift:"强化",switch:"连续切换",server:"请求量"},kind={all:"总体",step:"阶跃",wave:"周期",steady:"稳定",spike:"尖峰"};
+function pct(v){return v==null?"—":Math.abs(v)<.000005?"0.000%":(100*v).toFixed(3)+"%"}
+const mark=x=>x==null?"—":x<-.000005?"<em>"+pct(x)+"</em>":"<b>"+pct(x)+"</b>";
+const tag=r=>group[r.stage]+" · "+kind[r.kind];
+function table(k,heads,rows){
+ const tr=(k,r)=>"<tr>"+r.map(x=>"<"+k+">"+x+"</"+k+">").join("")+"</tr>";
+ $(k).innerHTML="<table>"+tr("th",heads)+rows.map(r=>tr("td",r)).join("")+"</table>"
+}
+$("cards").innerHTML=D.stress.summary.filter(r=>r.kind==="all").map(r=>'<div>'+group[r.stage]+'<strong class="'+(r.avg<0?"bad":"")+'">'+pct(r.avg)+'</strong></div>').join("");
+table("stats",["场景","平均降幅","最差批次","最佳批次","突变窗口降幅","通过批次"],D.stress.summary.map(r=>[tag(r),mark(r.avg),mark(r.worst),mark(r.best),mark(r.edge),r.passes+"/10"]));
+const refs=D.follow.rows.filter(x=>x.arm==="baseline");
+table("hold",["场景","V0.3","确认后融合","误差降幅"],D.follow.rows.filter(x=>x.arm==="confirm").map((r,i)=>[tag(r),refs[i].rmse.toFixed(4),r.rmse.toFixed(4),mark(r.gain)]));
+$("first").textContent=D.frozen.locked.evolve;
+table("trial",["首轮场景","进化整体","进化突变","随机整体","随机突变"],Object.keys(group).map(k=>[group[k],...D.primary.filter(r=>r.stage===k&&r.kind==="all"&&["evolve","random"].includes(r.arm)).flatMap(r=>[mark(r.gain),mark(r.edgeGain)])]));
+table("candidates",["表达式","跳变下限","确认差上限","分项最差降幅","突变最差降幅"],D.top.map(r=>[r.formula,r.jump,r.agree,mark(r.worst),mark(r.event)]));
+let serial=0,current,tx,blobText="";
+function invalidate(){blobText="";$("download").disabled=true;$("output").value="";$("csvnote").textContent=""}
+function refresh(){
+ try{
+  invalidate();
+  const k=$("scene").value,m=["switch","server"].includes(k)?k:"base";
+  const s=engine.generate(850004+serial,m,1).find(a=>a.k===k);
+  const a=run(s.raw,$("formula").value,$("mode").value);
+  current=a;tx=s.clean;
+  $("index").max=a.length-1;
+  const first=a.find(r=>r.active);
+  $("index").value=first?first.index:25;
+  const err=k=>Math.sqrt(a.slice(5).reduce((q,r)=>q+(r[k]-tx[r.index])**2,0)/(a.length-5));
+  $("demo").textContent="单条演示序列 · V0.3 RMSE "+err("v03").toFixed(3)+"　候选 RMSE "+err("v04").toFixed(3)+"　启用 "+a.filter(r=>r.active).length+" 次。";
+  $("err").textContent="";draw()
+ }catch(e){$("err").textContent=e.message+"。图中保留上次有效结果。"}
+}
+function draw(){
+ const i=+$("index").value,s=current[i],values=current.map(r=>r.reading),lo=Math.min(...values,...tx)-1,hi=Math.max(...values,...tx)+1;
+ const X=j=>52+792*j/(current.length-1),Y=x=>232-(x-lo)*213/(hi-lo);
+ let svg='<svg viewBox="0 0 870 267" role="img" aria-label="当前模拟序列与启用点">';
+ for(let j=0;j<=5;j++){
+  const v=lo+(hi-lo)*j/5,t=Math.round(j*(current.length-1)/5);
+  svg+='<text x="0" y="'+(Y(v)+4)+'">'+v.toFixed(1)+'</text><path d="M52 '+Y(v)+'H844" stroke="#dfe8eb"/><text x="'+(X(t)-9)+'" y="255">'+t+'</text>';
+ }
+ for(const [line,c] of [[values,"#c6d3d5"],[tx,"#153448"],[current.map(r=>r.v03),"#db7218"],[current.map(r=>r.v04),"#008573"]])
+ svg+='<polyline stroke="'+c+'" stroke-width="2" fill="none" points="'+line.map((v,j)=>X(j)+","+Y(v)).join(" ")+'"/>';
+ for(const r of current.filter(r=>r.active))svg+='<circle cx="'+X(r.index)+'" cy="'+Y(r.v04)+'" r="3" fill="#007468"/>';
+ $("graph").innerHTML=svg+'<path d="M'+X(i)+' 12V235" stroke="#163749" stroke-dasharray="3 3"/></svg>';
+ $("readout").textContent="第 "+i+" 点　观测 "+s.reading.toFixed(2)+"　真值 "+tx[i].toFixed(2)+"　V0.3 "+s.v03.toFixed(2)+"　候选 "+s.v04.toFixed(2)+(s.active?"　已启用":"　沿用 V0.3")
+}
+$("index").oninput=draw;$("next").onclick=()=>{serial++;refresh()};
+$("event").onclick=()=>{const t=current.find(r=>r.index>+$("index").value&&r.active)||current.find(r=>r.active);if(t){$("index").value=t.index;draw()}else $("err").textContent="本条序列没有触发点。"};
+$("scene").onchange=refresh;$("mode").onchange=refresh;$("apply").onclick=refresh;
+$("reset").onclick=()=>{serial=0;$("mode").value="confirm";$("formula").value=D.lock.chosen.formula;$("scene").value="step";refresh()};
+$("input").oninput=invalidate;$("formula").oninput=invalidate;
+$("upload").onchange=async e=>{invalidate();const f=e.target.files[0];if(!f)return;if(f.size>3000000){$("csvnote").textContent="文件过大";return}$("input").value=await f.text()};
+$("go").onclick=()=>{invalidate();try{const data=run(parseCSV($("input").value),$("formula").value,$("mode").value);
+ blobText=asCSV(data);$("download").disabled=false;$("output").value=asCSV(data.slice(0,50));$("csvnote").textContent="已计算 "+data.length+" 行，最多预览 50 行。active=1 表示启用候选。"}catch(e){$("csvnote").textContent=e.message}};
+$("download").onclick=()=>{if(!blobText)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([blobText],{type:"text/csv"}));a.download="Discovery04-output.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+refresh();
+</script></html>

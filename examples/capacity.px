@@ -1,0 +1,14 @@
+# 在预算限额内最大化模拟产量。参数为演示值。
+fn capacity(lines: Int) -> Int {
+    let total = 0
+    for row in range(1, lines + 1) {
+        if row % 4 == 0 { continue }
+        total = total + 30
+    }
+    return total
+}
+discover plan for n in range(1, 16)
+    where n * 470 <= 4700
+    maximize capacity(n)
+print("线路", plan.value, "产量", plan.score)
+assert(plan.value == 10 && plan.score == 240)

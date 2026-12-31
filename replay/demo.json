@@ -1,0 +1,14 @@
+{"events":[
+ {"seq":101,"event_type":"HTTP_TOOL_CALL","category":"CLEAN","severity":"INFO","action":"ALLOW"},
+ {"seq":102,"event_type":"TOOL_CALL","category":"DESTRUCTIVE","severity":"CRITICAL","action":"BLOCK"},
+ {"seq":103,"event_type":"HTTP_TOOL_CALL","category":"DLP_SECRET","severity":"HIGH","action":"BLOCK"},
+ {"seq":104,"event_type":"TOOL_CALL","category":"UNCLASSIFIED","severity":"HIGH","action":"ALLOW"},
+ {"seq":105,"event_type":"TOOL_CIRCUIT_OPEN","category":"TOOL_FAULT_ISOLATION","severity":"HIGH","action":"BLOCK"},
+ {"seq":106,"event_type":"TOOL_CALL","category":"CLEAN","severity":"LOW","action":"BLOCK"},
+ {"seq":107,"event_type":"HTTP_TOOL_CALL","category":"USD_BUDGET_TRIPPED","severity":"HIGH","action":"ALLOW"},
+ {"seq":108,"event_type":"HTTP_TOOL_CALL","category":"CLEAN","severity":"INFO","action":"ALLOW"},
+ {"seq":109,"event_type":"HTTP_TOOL_CALL","category":"CIRCUIT_TRIPPED","severity":"HIGH","action":"BLOCK"},
+ {"seq":110,"event_type":"TOOL_CALL","category":"UNCLASSIFIED","severity":"MEDIUM","action":"BLOCK"},
+ {"seq":111,"event_type":"HTTP_RESPONSE_REDACT","category":"DLP_SECRET","severity":"HIGH","action":"REDACT"},
+ {"seq":112,"event_type":"TOOL_CALL","category":"UNCLASSIFIED","severity":"HIGH","action":"BLOCK"}
+]}

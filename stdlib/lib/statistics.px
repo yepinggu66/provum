@@ -1,0 +1,14 @@
+fn median(xs: Array) -> Float {
+    assert(len(xs) > 0, "empty data")
+    let a = sort(xs)
+    let i = int(len(a) / 2)
+    if len(a) % 2 == 1 { return float(a[i]) }
+    return float(a[i-1]) * 0.5 + float(a[i]) * 0.5
+}
+fn variance(xs: Array) -> Float {
+    let m = mean(xs)
+    let total = 0.0
+    for x in xs { total = total + (x - m) * (x - m) }
+    return total / len(xs)
+}
+fn stdev(xs: Array) -> Float { return sqrt(variance(xs)) }

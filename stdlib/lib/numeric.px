@@ -1,0 +1,12 @@
+fn clamp(x, lo, hi) -> Float {
+    let v = float(x)
+    let a = float(lo)
+    let b = float(hi)
+    assert(a <= b, "invalid bounds")
+    if v < a { return a }
+    if v > b { return b }
+    return v
+}
+fn lerp(a, b, ratio) -> Float {
+    return float(a) + (float(b) - float(a)) * float(ratio)
+}

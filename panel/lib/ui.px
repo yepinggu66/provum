@@ -1,0 +1,5 @@
+# PX series dashboard protocol, numeric cards and chart labels
+fn window(name: String, switchText: String) { print(["window",name,switchText]) }
+fn card(title: String, value) { print(["card",title,value]) }
+fn chart(title: String, legend: String, marker: String) { print(["chart",title,legend,marker]) }
+fn controls(title: String, startText: String, resetText: String) { print(["controls",title,startText,resetText]) }

@@ -1,0 +1,4 @@
+fn offset(reading: Int) -> Int {
+    let base = 100
+    return abs(reading - base)
+}

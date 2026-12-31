@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Project X</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#f0f4f7;color:#192d42}main{max-width:860px;margin:5vh auto;padding:16px}
+header,footer{display:flex;align-items:center;gap:12px;margin:18px 0;color:#536781;font-size:13px}
+header b{font-size:18px;color:#142e44}header i{font:700 21px monospace;padding:5px 10px;color:white;background:var(--ink);border-radius:9px}
+section{background:white;border:1px solid #d8e2eb;border-radius:16px;overflow:hidden;padding:clamp(16px,4vw,34px)}
+h1{margin:0;font-size:25px;overflow-wrap:anywhere}p{margin:5px 0;color:#566881;white-space:pre-wrap;overflow-wrap:anywhere}
+input,button{border:1px solid #b4c4d5;padding:11px 15px;border-radius:8px;font:inherit}
+input{width:100%;font-family:Consolas,monospace}button{background:var(--ink);color:white;cursor:pointer;border:none;font-weight:600}
+#form{display:flex;flex-direction:column;gap:17px}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;table-layout:fixed}
+td,th{border-bottom:1px solid #e5eaf0;padding:8px;overflow-wrap:anywhere}th{background:#eff4f8;font-weight:500;color:#536781}th:first-child{width:52px}td:last-child{color:var(--ink);font-weight:600}
+#plot{display:flex;height:145px;gap:5px;background:repeating-linear-gradient(#edf2f6 0 1px,transparent 1px 36px);align-items:end;border-bottom:1px solid #afbdcf;position:relative}
+#plot div{flex:1;position:relative;height:100%}#plot span{position:absolute;left:10%;width:80%;background:var(--ink);border-radius:3px;min-height:1px}
+#plot i{position:absolute;width:100%;border-top:1px solid #8b9fb2}
+#summary{font-size:13px;color:#55647e;margin-top:6px}#status{color:var(--ink);font-size:14px}#status.error{color:#bf4a2d}
+</style></head><body><main><header><i>X</i><b>Project X</b>本地计算</header>
+<section><form id="form">
+<div id="title"><h1 id="name"></h1><p id="hint"></p></div>
+<div id="input"><input id="values" aria-label="数值" maxlength="800" placeholder="输入 1 至 32 个数值，用空格或逗号分隔"></div>
+<div id="button"><button id="go">计算</button>　<span id="status" aria-live="polite"></span></div>
+<div id="chart"><div id="plot"></div><div id="summary"></div></div>
+<div id="table"><table><thead><tr><th>序号</th><th>输入</th><th id="label"></th></tr></thead><tbody id="rows"></tbody></table></div>
+</form></section><footer id="meta"></footer></main><script>
+"use strict";
+const app=/* PX_MODULE */,el=id=>document.getElementById(id);
+const d=app.layout;
+document.documentElement.style.setProperty("--ink",d.accent);
+document.title=el("name").textContent=d.title;
+el("hint").textContent=d.hint;el("go").textContent=d.button;el("label").textContent=d.label;
+el("values").value=d.values;
+el("meta").textContent="Project X Studio 1.8　·　kernel("+app.argument+") → "+app.result+"　·　WebAssembly";
+for(const id of ["title","input","button","chart","table"])el(id).hidden=!d.order.includes(id);
+for(const id of d.order)el("form").append(el(id));
+const clear=()=>{for(const id of ["rows","plot","summary","status"])el(id).textContent="";el("status").className=""};
+function calculate(){
+ clear();
+ try{
+  const values=el("values").value.trim().split(/[\s,，]+/);
+  if(values.length>32||values.some(x=>!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(x)||!Number.isFinite(+x)||app.argument==="Int"&&!Number.isSafeInteger(+x)))throw Error("请输入 1 至 32 个有效的 "+app.argument+" 数值");
+  const kernel=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(app.bytes))).exports.kernel;
+  const ys=values.map(x=>kernel(+x)),low=Math.min(0,...ys),high=Math.max(0,...ys);
+  const scale=Math.max(Math.abs(low),Math.abs(high))||1;
+  const span=high/scale-low/scale||1,base=-low/scale/span*100;
+  el("plot").append(document.createElement("i"));el("plot").firstChild.style.bottom=base+"%";
+  ys.forEach((y,i)=>{
+   const value=app.result==="Bool"?String(!!y):String(y);
+   const tr=el("rows").insertRow();
+   for(const txt of [i+1,values[i],value])tr.insertCell().textContent=txt;
+   const wrap=document.createElement("div"),bar=document.createElement("span");
+   const height=Math.abs(y)/scale/span*100;
+   bar.style.bottom=(y<0?base-height:base)+"%";bar.style.height=height+"%";
+   if(y<0)bar.style.background="#e48b59";
+   wrap.title=values[i]+" → "+value;wrap.append(bar);el("plot").append(wrap)
+  });
+  el("summary").textContent=app.result==="Bool"?"true 为 1，false 为 0":"最小值 "+Math.min(...ys)+"　最大值 "+Math.max(...ys);
+  el("status").textContent="已计算 "+ys.length+" 组";
+ }catch(e){clear();el("status").textContent=e instanceof WebAssembly.RuntimeError?"计算中止，请检查数值范围、除数与循环。":e.message;el("status").className="error"}
+}
+el("form").onsubmit=e=>{e.preventDefault();calculate()};el("values").oninput=clear;calculate()
+</script></body></html>

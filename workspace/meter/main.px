@@ -1,0 +1,5 @@
+# 在 measure.px 第 3 行添加条件 reading > 100
+for x in [95, 100, 107] {
+    let distance = meter.offset(x)
+    print(x, distance)
+}

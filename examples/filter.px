@@ -1,0 +1,21 @@
+# 在模拟训练读数上寻找误差最小的指数平滑参数
+let signal = [80, 84, 79, 83, 96, 101, 96, 100]
+let target = [80, 80, 80, 80, 98, 98, 98, 98]
+
+fn rmse(pct: Int, raw: Array, truth: Array) -> Float {
+    assert(len(raw) == len(truth) && len(raw) > 0, "序列长度错误")
+    let alpha = pct / 100
+    let previous: Float = float(raw[0])
+    let total = 0.0
+    for i in range(len(raw)) {
+        previous = alpha * raw[i] + (1 - alpha) * previous
+        total = total + pow(previous - truth[i], 2)
+    }
+    return sqrt(total / len(raw))
+}
+
+discover best for k in range(1, 101)
+    minimize rmse(k, signal, target)
+print("平滑系数", best.value / 100)
+print("训练 RMSE", round(best.score, 4))
+print("独立样例 RMSE", round(rmse(best.value, [70, 71, 69, 90, 93, 87], [70, 70, 70, 90, 90, 90]), 4))

@@ -1,0 +1,438 @@
+{
+  "rows": [
+    {
+      "stage": "base",
+      "kind": "all",
+      "arm": "baseline",
+      "rmse": 1.5398759426326463,
+      "transition": 4.3398249030636915,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "base",
+      "kind": "all",
+      "arm": "v02",
+      "rmse": 1.6875559701781557,
+      "transition": 5.125021130443439,
+      "gain": -0.09590384748334246,
+      "edgeGain": -0.18092808924743475
+    },
+    {
+      "stage": "base",
+      "kind": "all",
+      "arm": "evolve",
+      "rmse": 1.6480751468112687,
+      "transition": 3.4942648158494545,
+      "gain": -0.07026488380202878,
+      "edgeGain": 0.1948373738805258
+    },
+    {
+      "stage": "base",
+      "kind": "all",
+      "arm": "confirm",
+      "rmse": 1.5362346384528445,
+      "transition": 4.223185031399499,
+      "gain": 0.002364673724025046,
+      "edgeGain": 0.026876630801821233
+    },
+    {
+      "stage": "base",
+      "kind": "steady",
+      "arm": "baseline",
+      "rmse": 0.890792746150404,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "steady",
+      "arm": "v02",
+      "rmse": 0.9865178856308107,
+      "transition": null,
+      "gain": -0.10746061852668487,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "steady",
+      "arm": "evolve",
+      "rmse": 0.98802998232476,
+      "transition": null,
+      "gain": -0.10915809159265222,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "steady",
+      "arm": "confirm",
+      "rmse": 0.890792746150404,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "wave",
+      "arm": "baseline",
+      "rmse": 1.108323980244631,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "wave",
+      "arm": "v02",
+      "rmse": 1.1049909127677953,
+      "transition": null,
+      "gain": 0.0030073043047395,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "wave",
+      "arm": "evolve",
+      "rmse": 1.1056768050800585,
+      "transition": null,
+      "gain": 0.0023884488757413003,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "wave",
+      "arm": "confirm",
+      "rmse": 1.108323980244631,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "step",
+      "arm": "baseline",
+      "rmse": 1.7388719834517696,
+      "transition": 4.3398249030636915,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "base",
+      "kind": "step",
+      "arm": "v02",
+      "rmse": 2.0030571166337614,
+      "transition": 5.125021130443439,
+      "gain": -0.1519290296790956,
+      "edgeGain": -0.18092808924743475
+    },
+    {
+      "stage": "base",
+      "kind": "step",
+      "arm": "evolve",
+      "rmse": 1.5271309751734183,
+      "transition": 3.4942648158494545,
+      "gain": 0.12176917581824065,
+      "edgeGain": 0.1948373738805258
+    },
+    {
+      "stage": "base",
+      "kind": "step",
+      "arm": "confirm",
+      "rmse": 1.7040602011829529,
+      "transition": 4.223185031399499,
+      "gain": 0.020019749929901742,
+      "edgeGain": 0.026876630801821233
+    },
+    {
+      "stage": "base",
+      "kind": "spike",
+      "arm": "baseline",
+      "rmse": 2.106965148782084,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "spike",
+      "arm": "v02",
+      "rmse": 2.2770420157453626,
+      "transition": null,
+      "gain": -0.08072125305992373,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "spike",
+      "arm": "evolve",
+      "rmse": 2.516694915866667,
+      "transition": null,
+      "gain": -0.19446442544216946,
+      "edgeGain": null
+    },
+    {
+      "stage": "base",
+      "kind": "spike",
+      "arm": "confirm",
+      "rmse": 2.1247005733736595,
+      "transition": null,
+      "gain": -0.008417521572118503,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "all",
+      "arm": "baseline",
+      "rmse": 2.3246356791669007,
+      "transition": 5.915578066561839,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "shift",
+      "kind": "all",
+      "arm": "v02",
+      "rmse": 2.376249052850915,
+      "transition": 5.231166966984887,
+      "gain": -0.022202779621153912,
+      "edgeGain": 0.11569640225790057
+    },
+    {
+      "stage": "shift",
+      "kind": "all",
+      "arm": "evolve",
+      "rmse": 2.3163357281300985,
+      "transition": 4.431878668007563,
+      "gain": 0.003570430889960674,
+      "edgeGain": 0.2508122421612481
+    },
+    {
+      "stage": "shift",
+      "kind": "all",
+      "arm": "confirm",
+      "rmse": 2.3191960045272597,
+      "transition": 5.834047990843647,
+      "gain": 0.002340011679417442,
+      "edgeGain": 0.013782266889358685
+    },
+    {
+      "stage": "shift",
+      "kind": "steady",
+      "arm": "baseline",
+      "rmse": 1.429049914514821,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "steady",
+      "arm": "v02",
+      "rmse": 1.4749072184152765,
+      "transition": null,
+      "gain": -0.03208936471335533,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "steady",
+      "arm": "evolve",
+      "rmse": 1.4864951605617547,
+      "transition": null,
+      "gain": -0.04019820823853948,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "steady",
+      "arm": "confirm",
+      "rmse": 1.4292271300057522,
+      "transition": null,
+      "gain": -0.00012400930795442022,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "wave",
+      "arm": "baseline",
+      "rmse": 1.8560823880344393,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "wave",
+      "arm": "v02",
+      "rmse": 1.7851853174497752,
+      "transition": null,
+      "gain": 0.038197157109896906,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "wave",
+      "arm": "evolve",
+      "rmse": 1.8008862118332452,
+      "transition": null,
+      "gain": 0.029737999001028137,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "wave",
+      "arm": "confirm",
+      "rmse": 1.8560840829129657,
+      "transition": null,
+      "gain": -9.131483265090168e-7,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "step",
+      "arm": "baseline",
+      "rmse": 2.871541312875484,
+      "transition": 5.915578066561839,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "shift",
+      "kind": "step",
+      "arm": "v02",
+      "rmse": 2.6097554305437045,
+      "transition": 5.231166966984887,
+      "gain": 0.09116563329873673,
+      "edgeGain": 0.11569640225790057
+    },
+    {
+      "stage": "shift",
+      "kind": "step",
+      "arm": "evolve",
+      "rmse": 2.3222320336428304,
+      "transition": 4.431878668007563,
+      "gain": 0.1912942282145299,
+      "edgeGain": 0.2508122421612481
+    },
+    {
+      "stage": "shift",
+      "kind": "step",
+      "arm": "confirm",
+      "rmse": 2.840078299568717,
+      "transition": 5.834047990843647,
+      "gain": 0.010956838115367629,
+      "edgeGain": 0.013782266889358685
+    },
+    {
+      "stage": "shift",
+      "kind": "spike",
+      "arm": "baseline",
+      "rmse": 2.807623401121667,
+      "transition": null,
+      "gain": 0,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "spike",
+      "arm": "v02",
+      "rmse": 3.2269454468390877,
+      "transition": null,
+      "gain": -0.14935124331486138,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "spike",
+      "arm": "evolve",
+      "rmse": 3.2582240857907023,
+      "transition": null,
+      "gain": -0.1604918538893132,
+      "edgeGain": null
+    },
+    {
+      "stage": "shift",
+      "kind": "spike",
+      "arm": "confirm",
+      "rmse": 2.8215062236316935,
+      "transition": null,
+      "gain": -0.004944688274246545,
+      "edgeGain": null
+    },
+    {
+      "stage": "switch",
+      "kind": "all",
+      "arm": "baseline",
+      "rmse": 1.5952163408325726,
+      "transition": 4.22513036488413,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "switch",
+      "kind": "all",
+      "arm": "v02",
+      "rmse": 1.7286853793726724,
+      "transition": 4.799924844691375,
+      "gain": -0.08366829947995646,
+      "edgeGain": -0.13604183307205675
+    },
+    {
+      "stage": "switch",
+      "kind": "all",
+      "arm": "evolve",
+      "rmse": 1.6662329684729473,
+      "transition": 3.496739672530434,
+      "gain": -0.04451849308621658,
+      "edgeGain": 0.17239484452538822
+    },
+    {
+      "stage": "switch",
+      "kind": "all",
+      "arm": "confirm",
+      "rmse": 1.5883262199438382,
+      "transition": 4.147346204809371,
+      "gain": 0.004319239160462951,
+      "edgeGain": 0.018409884040795133
+    },
+    {
+      "stage": "server",
+      "kind": "all",
+      "arm": "baseline",
+      "rmse": 9.34512740223883,
+      "transition": 33.51238513290198,
+      "gain": 0,
+      "edgeGain": 0
+    },
+    {
+      "stage": "server",
+      "kind": "all",
+      "arm": "v02",
+      "rmse": 9.820746606351252,
+      "transition": 24.64181144701796,
+      "gain": -0.05089488710431889,
+      "edgeGain": 0.2646953850257294
+    },
+    {
+      "stage": "server",
+      "kind": "all",
+      "arm": "evolve",
+      "rmse": 9.190241519287753,
+      "transition": 28.660747247336158,
+      "gain": 0.016573972326366704,
+      "edgeGain": 0.14477148869963763
+    },
+    {
+      "stage": "server",
+      "kind": "all",
+      "arm": "confirm",
+      "rmse": 9.377330105122631,
+      "transition": 33.36527835613479,
+      "gain": -0.0034459351379292347,
+      "edgeGain": 0.004389624199644615
+    }
+  ],
+  "pass": true,
+  "checks": []
+}

@@ -1,0 +1,5 @@
+let 预算 = input("budget")
+discover 方案 for n in range(1, 16)
+    where n * 470 <= 预算
+    maximize (n - int(n / 4)) * 30
+print("线路", 方案.value, "产量", 方案.score)

@@ -1,0 +1,7 @@
+{
+ "name":"Meter","entry":"app","version":"1.0.0","requests":[],
+ "modules":{
+  "app":{"file":"main.px","version":"1.0.0","exports":[],"imports":{"meter":{"module":"math","version":"1.0.0"}}},
+  "math":{"file":"measure.px","version":"1.0.0","exports":["offset"],"imports":{}}
+ }
+}

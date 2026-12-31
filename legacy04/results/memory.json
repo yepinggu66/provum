@@ -1,0 +1,105 @@
+{
+  "seed": 481927,
+  "formulas": [
+    "near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))",
+    "near5(y,fast(x,fast(y,b)),v,fast(med(b,near2(b,s,avg(b,b),med(v,y,p)),x),avg(x,x)))",
+    "near5(x,y,b,fast(b,x))",
+    "avg(avg(near5(b,x,b,avg(b,b)),x),fast(b,b))",
+    "fast(fast(b,near10(p,z,x,v)),b)",
+    "fast(b,near10(p,z,x,v))",
+    "fast(b,x)",
+    "med(near10(b,b,med(y,b,b),x),med(near10(b,z,x,x),z,fast(x,s)),v)"
+  ],
+  "ranking": [
+    {
+      "arm": "evolve",
+      "trial": 3,
+      "formula": "near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))",
+      "nodes": 7,
+      "rmse": 1.9059305763768764,
+      "transition": 4.2605511962125275,
+      "loss": 2.5492132558087555
+    },
+    {
+      "arm": "evolve",
+      "trial": 2,
+      "formula": "near5(y,fast(x,fast(y,b)),v,fast(med(b,near2(b,s,avg(b,b),med(v,y,p)),x),avg(x,x)))",
+      "nodes": 9,
+      "rmse": 1.9011232070798803,
+      "transition": 4.29394064379658,
+      "loss": 2.550614303649367
+    },
+    {
+      "arm": "evolve",
+      "trial": 4,
+      "formula": "near5(x,y,b,fast(b,x))",
+      "nodes": 2,
+      "rmse": 1.8992896319576522,
+      "transition": 4.410148795313827,
+      "loss": 2.562011951254726
+    },
+    {
+      "arm": "evolve",
+      "trial": 1,
+      "formula": "avg(avg(near5(b,x,b,avg(b,b)),x),fast(b,b))",
+      "nodes": 5,
+      "rmse": 1.9233753077482483,
+      "transition": 4.32778866509555,
+      "loss": 2.575543607512581
+    },
+    {
+      "arm": "evolve",
+      "trial": 0,
+      "formula": "fast(fast(b,near10(p,z,x,v)),b)",
+      "nodes": 3,
+      "rmse": 1.890426708794421,
+      "transition": 4.655435323213621,
+      "loss": 2.590542007276464
+    },
+    {
+      "arm": "random",
+      "trial": 0,
+      "formula": "fast(b,near10(p,z,x,v))",
+      "nodes": 2,
+      "rmse": 1.9139248668304307,
+      "transition": 4.335152237669573,
+      "loss": 2.5653977024808663
+    },
+    {
+      "arm": "random",
+      "trial": 1,
+      "formula": "fast(b,x)",
+      "nodes": 1,
+      "rmse": 1.9233753077482485,
+      "transition": 4.32778866509555,
+      "loss": 2.573143607512581
+    },
+    {
+      "arm": "random",
+      "trial": 2,
+      "formula": "fast(b,x)",
+      "nodes": 1,
+      "rmse": 1.9233753077482485,
+      "transition": 4.32778866509555,
+      "loss": 2.573143607512581
+    },
+    {
+      "arm": "random",
+      "trial": 4,
+      "formula": "fast(b,x)",
+      "nodes": 1,
+      "rmse": 1.9233753077482485,
+      "transition": 4.32778866509555,
+      "loss": 2.573143607512581
+    },
+    {
+      "arm": "random",
+      "trial": 3,
+      "formula": "med(near10(b,b,med(y,b,b),x),med(near10(b,z,x,x),z,fast(x,s)),v)",
+      "nodes": 6,
+      "rmse": 1.908821369745394,
+      "transition": 4.4075348158090675,
+      "loss": 2.573551592116754
+    }
+  ]
+}

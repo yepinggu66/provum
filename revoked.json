@@ -1,0 +1,12 @@
+{
+  "allow": [
+    "file.batch",
+    "device.system"
+  ],
+  "revoke": [
+    "device.system"
+  ],
+  "steps": 500000,
+  "timeoutMs": 4000,
+  "pxbSHA256": "8a5248e1818191fd198baf7f0d7c785f88072656c73a4c318659da0f44436217"
+}

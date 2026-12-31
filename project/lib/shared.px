@@ -1,0 +1,4 @@
+fn positive(n: Int) -> Int {
+    assert(n > 0)
+    return n
+}

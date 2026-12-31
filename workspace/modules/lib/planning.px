@@ -1,0 +1,4 @@
+fn factor() -> Int { return 30 }
+fn total(n: Int) -> Int {
+    return unit.positive(n - int(n / 4)) * factor()
+}

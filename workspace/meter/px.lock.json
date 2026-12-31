@@ -1,0 +1,18 @@
+{
+  "format": "PXLOCK1",
+  "manifest": "90ca0605f3cc1c34bc2c3ee1f66043374f0a67f9ba3305e069999501bcf93219",
+  "files": [
+    {
+      "id": "app",
+      "version": "1.0.0",
+      "file": "main.px",
+      "sha256": "4a56b432c30115190b6f0122116fd2503a6512ab30aa64222b5eca62899285e7"
+    },
+    {
+      "id": "math",
+      "version": "1.0.0",
+      "file": "measure.px",
+      "sha256": "3c8d97d847b8553153d056dc379d9de36687299f31e0083eeb7021e3ccf5af96"
+    }
+  ]
+}

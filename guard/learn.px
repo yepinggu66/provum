@@ -1,0 +1,14 @@
+# 有监督的单阈值分类器。只对基线允许的读取操作学习更严格的复核阈值。
+fn loss(cap: Int, samples: Array) -> Int {
+    let cost = 0
+    for s in samples {
+        if s.kib <= cap && s.review { cost = cost + 4 }
+        if s.kib > cap && !s.review { cost = cost + 1 }
+    }
+    return cost
+}
+let train = input("training")
+# 损失相同时优先保留更高的原阈值，减少不必要的变动。
+discover best for k in [8192, 4096, 2048, 1024, 512, 256, 128, 64, 32, 16, 0]
+    minimize loss(k, train)
+print(best.value, best.score, loss(8192,train))

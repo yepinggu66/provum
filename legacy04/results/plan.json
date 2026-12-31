@@ -1,0 +1,150 @@
+{
+  "targets": {
+    "baseline": "b",
+    "v02": "v",
+    "evolve": "near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))",
+    "random": "fast(b,near10(p,z,x,v))",
+    "balanced": "b",
+    "precise": "fast(fast(b,near10(p,z,x,v)),b)"
+  },
+  "hypotheses": [
+    {
+      "formula": "near5(b,p,v,avg(fast(med(y,b,near10(med(z,v,s),v,x,v)),x),med(y,b,b)))",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.003361173214640356,
+      "edge": 0.2456350103208762,
+      "gains": {
+        "steady": -0.07051332402267452,
+        "wave": 0.012806809675436015,
+        "step": 0.1898126375957916,
+        "spike": -0.18418330841419328,
+        "switch": -0.021525609980153515
+      },
+      "worst": -0.18418330841419328,
+      "size": 7
+    },
+    {
+      "formula": "near5(y,fast(x,fast(y,b)),v,fast(med(b,near2(b,s,avg(b,b),med(v,y,p)),x),avg(x,x)))",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.0008303739516999364,
+      "edge": 0.23972313903423925,
+      "gains": {
+        "steady": -0.09395801648418156,
+        "wave": -0.00047741105426490904,
+        "step": 0.17691965511285213,
+        "spike": -0.15690972950949633,
+        "switch": -0.023215940549951464
+      },
+      "worst": -0.15690972950949633,
+      "size": 9
+    },
+    {
+      "formula": "near5(x,y,b,fast(b,x))",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": 0.0001348962992833158,
+      "edge": 0.21914754752442067,
+      "gains": {
+        "steady": -0.036575839190811754,
+        "wave": -0.016473423154550693,
+        "step": 0.16560670534606703,
+        "spike": -0.15620788466045332,
+        "switch": -0.005599756865723782
+      },
+      "worst": -0.15620788466045332,
+      "size": 2
+    },
+    {
+      "formula": "avg(avg(near5(b,x,b,avg(b,b)),x),fast(b,b))",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.01254480579399031,
+      "edge": 0.23373007356877673,
+      "gains": {
+        "steady": -0.11608762798779537,
+        "wave": -0.026593972211366834,
+        "step": 0.1588325590052433,
+        "spike": -0.15750391970881505,
+        "switch": -0.031205917087260726
+      },
+      "worst": -0.15750391970881505,
+      "size": 5
+    },
+    {
+      "formula": "fast(fast(b,near10(p,z,x,v)),b)",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": 0.004800707894622502,
+      "edge": 0.1757175872760739,
+      "gains": {
+        "steady": -0.08135315996631354,
+        "wave": -0.013350291613311471,
+        "step": 0.12260172647634426,
+        "spike": -0.09317972822852028,
+        "switch": -0.011336116374787375
+      },
+      "worst": -0.09317972822852028,
+      "size": 3
+    },
+    {
+      "formula": "fast(b,near10(p,z,x,v))",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.007569700402312085,
+      "edge": 0.23242629358985234,
+      "gains": {
+        "steady": -0.1159876344639379,
+        "wave": -0.026359464684881706,
+        "step": 0.15750870500078462,
+        "spike": -0.1434413739533702,
+        "switch": -0.02879258968825904
+      },
+      "worst": -0.1434413739533702,
+      "size": 2
+    },
+    {
+      "formula": "fast(b,x)",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.01254480579399031,
+      "edge": 0.23373007356877673,
+      "gains": {
+        "steady": -0.11608762798779537,
+        "wave": -0.026593972211367056,
+        "step": 0.1588325590052433,
+        "spike": -0.15750391970881505,
+        "switch": -0.031205917087260726
+      },
+      "worst": -0.15750391970881505,
+      "size": 1
+    },
+    {
+      "formula": "med(near10(b,b,med(y,b,b),x),med(near10(b,z,x,x),z,fast(x,s)),v)",
+      "expect": "lower_event_error",
+      "strongest": "step",
+      "eligible": false,
+      "overall": -0.004883007147999274,
+      "edge": 0.21961037370143788,
+      "gains": {
+        "steady": -0.061457145558384774,
+        "wave": 0.008392543469969982,
+        "step": 0.17047995765827784,
+        "spike": -0.1710405899224352,
+        "switch": -0.02629981409829152
+      },
+      "worst": -0.1710405899224352,
+      "size": 6
+    }
+  ],
+  "seed": 481927,
+  "tolerance": 0.01
+}

@@ -1,0 +1,15 @@
+# 三轮迭代，负数先调整符号
+fn advance(x: Float, i: Int) -> Float {
+    if i % 2 == 0 { return x * 0.5 + 1.0 }
+    return x + 0.25
+}
+fn kernel(x: Float) -> Float {
+    let current = x
+    if current < 0.0 { current = -current }
+    let i = 0
+    while i < 3 {
+        current = advance(current, i)
+        i = i + 1
+    }
+    return current
+}

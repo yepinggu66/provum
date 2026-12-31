@@ -1,0 +1,24 @@
+{
+  "format": "PXLOCK1",
+  "manifest": "878fb05b53c4f042cef49c4dd6ebe094fe7843feb848c4129f7671f259f62abe",
+  "files": [
+    {
+      "id": "main",
+      "version": "1.0.0",
+      "file": "main.px",
+      "sha256": "e87390d7ecbe4f1e3dc164e74331ba9d8c8f19db797aa94c565b7f06f63d88f1"
+    },
+    {
+      "id": "statistics",
+      "version": "1.0.0",
+      "file": "lib/statistics.px",
+      "sha256": "1fd08c177630c6f1877e71af6977ef4987b9fe828a311a0eda3dca03f1056d56"
+    },
+    {
+      "id": "numeric",
+      "version": "1.0.0",
+      "file": "lib/numeric.px",
+      "sha256": "93529df1badd5f9fef53ff216d688477e0ef0d4f2901f1f3407cc2010288839e"
+    }
+  ]
+}

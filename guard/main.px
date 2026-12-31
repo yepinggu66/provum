@@ -1,0 +1,7 @@
+let batch = input("guard")
+assert(batch.cap >= 0 && batch.cap <= 8192)
+for i in range(len(batch.calls)) {
+    let c = batch.calls[i]
+    let op = effect(c.tool)
+    print(i, op, assess(op, c.scope, c.kib, batch.cap))
+}

@@ -1,0 +1,16 @@
+# 从给定工作站方案中选择满足产能与预算的最低能耗方案
+let budget = 5000
+let plans = [
+    {name: "A", units: 83, cost: 3400, energy: 39},
+    {name: "B", units: 96, cost: 4700, energy: 44},
+    {name: "C", units: 92, cost: 4300, energy: 41},
+    {name: "D", units: 98, cost: 5300, energy: 38}
+]
+discover best for p in plans
+    where p.units >= 90 && p.cost <= budget
+    minimize p.energy
+
+print("选中方案", best.value.name)
+print("能耗", best.score)
+print("满足约束", best.feasible, "/", best.checked)
+assert(best.value.cost <= budget)

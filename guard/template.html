@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project X 0.9 · 工具权限评估</title>
+<style>
+*{box-sizing:border-box}body{font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#142f3e;background:#f3f6f8;margin:0;font-variant-numeric:tabular-nums}
+main,header{width:min(1200px,94%);margin:auto}nav{background:#112b3b;color:white}
+header,.line,.group,.stats,.bar,.foot,.filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{height:65px;gap:16px}header b{font-size:19px}header span{color:#b9d0dc}.logo{background:#95edcf;color:#123e44;display:grid;place-items:center;border-radius:9px;font:bold 23px Georgia;width:34px;height:34px}.mode{margin-left:auto;color:#9be4d3}
+.line,.foot{justify-content:space-between}.title{margin:23px 0 17px}h1,h2,h3,p{margin:0}h1{font-size:27px}h2{font-size:17px}h3{font-size:14px}small,.muted,.foot,footer{color:#536b7b;font-size:13px}
+button,select{font:inherit;font-weight:550;padding:8px 13px;color:#203d51;background:white;border:1px solid #ccd9e0;border-radius:7px;cursor:pointer}
+button:hover:enabled{border-color:#057766;color:#066858}button:disabled{opacity:.45;cursor:default}button.primary{background:#006a59;color:white;border-color:#006a59}button.primary:hover:enabled{background:#004e40;color:white}
+.summary,.panel,details,aside{border:1px solid #dce5ec;background:white;border-radius:13px;overflow:hidden;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:17px 0}.stats>div{border-right:1px solid #dfe6eb;padding:0 24px}.stats>div:last-child{border-right:0}.stats b{display:block;font-size:31px;line-height:1.35}.bar{margin:0 24px 20px;overflow:hidden;border-radius:10px;height:7px;gap:0;flex-wrap:nowrap;background:#e9f0f3}
+.ALLOW{color:#067561}.REVIEW{color:#885000}.BLOCK{color:#ad351e}.bar .ALLOW{background:#21a687}.bar .REVIEW{background:#eba940}.bar .BLOCK{background:#e16c52}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 343px;gap:16px;align-items:start}.head,.foot{padding:15px 18px}.filter{gap:2px}.filter button,.foot button{font-size:13px;padding:4px 9px}.filter button{border-color:transparent}.filter .on{background:#e1f3ee;color:#086555}
+.table{overflow:auto;max-height:500px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:10px 13px;border-top:1px solid #e6edf1;font-size:13px}th{color:#58717f;font-weight:500;position:sticky;top:0;background:#f7f9fb}td:first-child{font:13px Consolas,monospace;color:#5e7280}tr.changed{background:#fffaf0}td.ALLOW,td.BLOCK,td.REVIEW{font-weight:650}td select{padding:3px 6px;font-size:12px}
+.foot{border-top:1px solid #e6edf1}aside{padding:19px}.pill{font-size:12px;border-radius:15px;background:#ecf2ff;color:#315ba6;padding:3px 10px}.cap{border-radius:10px;padding:15px;margin:14px 0;background:#e7f4f0;color:#076153}.cap b{font-size:22px;display:block}.row{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:7px}.rule{padding:13px 0;margin:13px 0;border-top:1px solid #e0e8ed;border-bottom:1px solid #e0e8ed}.wide{width:100%;margin:6px 0}label{font-size:13px;display:block}input{accent-color:#047661}.alert{color:#a02e21}details{padding:15px 19px}summary{font-weight:600;cursor:pointer}details p{color:#415f73;margin:10px 0}pre{padding:14px;background:#102a39;color:#d1f6ed;overflow:auto;border-radius:8px;font:14px/1.7 Consolas,monospace}footer{padding:0 0 20px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}aside{grid-row:1}.stats>div{padding:0 12px}}
+@media(max-width:680px){header span{display:none}.title{margin:14px 0}.stats{grid-template-columns:repeat(2,1fr)}.stats>div:nth-child(2){border:0}.group{gap:6px}button{padding:6px 10px;font-size:13px}.stats b{font-size:25px}.bar{margin:0 14px 14px}.head,.foot{padding:12px}.filter button{padding:5px 7px}h1{font-size:23px}}
+</style></head>
+<body><nav><header><div class="logo">X</div><b>Project X</b><span>/　Guard 1.1　·　MCP-Sentry</span><div class="mode">旁路模拟 · 不执行工具</div></header></nav>
+<main>
+<div class="line title"><div><h1>工具权限评估</h1><p class="muted" id="state" role="status">正在准备规则…</p></div>
+<div class="group"><button id="demo">模拟样本</button><button id="open">导入样本</button><input type="file" hidden id="upload" accept=".json"><button id="history">本机记录</button><button id="report">导出评估</button></div></div>
+<section class="summary"><div class="stats"><div>调用记录<b id="total">—</b><small>按序号排序</small></div><div>建议放行<b class="ALLOW" id="ALLOW">—</b><small>在已登记范围内</small></div><div>需要复核<b class="REVIEW" id="REVIEW">—</b><small>操作需确认或信息不足</small></div><div>建议拦截<b class="BLOCK" id="BLOCK">—</b><small>触发权限限制</small></div></div><div class="bar" id="bar"></div></section>
+<div class="layout">
+<section class="panel"><div class="line head"><h2>基线与候选对照</h2><div class="filter"><button data-view="all" class="on">全部</button><button data-view="diff">有变化</button><button data-view="check">需复核</button><button data-view="valid">验证集</button></div></div>
+<div class="table" id="grid"><table><thead><tr><th>序号</th><th>操作</th><th>KiB</th><th>原决定</th><th>基线</th><th>候选</th><th>基线依据</th><th>人工标注</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot"><span id="info"></span><div class="group"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></div>
+</section>
+<aside><div class="line"><h2>读取阈值建议</h2><span class="pill" id="badge">未启用</span></div>
+<div class="cap"><small>基线上限 → 候选上限</small><b id="cap">—</b><span id="changes"></span></div>
+<div class="row">训练 / 验证样本 <b id="split">—</b></div>
+<div class="row">验证集漏复核 <b id="miss">—</b></div>
+<div class="row">验证集多复核 <b id="extra">—</b></div>
+<div class="row">验证集加权损失 <b id="loss">—</b></div>
+<p class="muted" id="hint"></p>
+<div class="rule"><label><input type="checkbox" id="confirm"> 已检查分歧，仅导出候选供审核</label><button class="primary wide" id="proposal" disabled>导出待签名策略</button><button class="wide" id="reject">拒绝本次候选</button></div>
+<p id="reviewState" class="muted" role="status">下载不会改变网关或启用策略。</p></aside>
+</div>
+<details><summary>计算方法与使用范围</summary>
+<p>顶部统计基线建议。PXVM 只读取工具名、可信宿主提供的资源范围与大小。原决定只供对照，人工标注只供学习与验证。缺少范围的读取转人工，不从工具参数猜测路径。</p>
+<p>按序号取符合条件的已标注读取，前约 2/3 用于训练（最多取最近 128 条），其余用于验证。模型从 11 个阈值中选择训练损失最低者。漏复核每条计 4，多复核每条计 1。标记为“拦截”的样本在阈值学习中也只要求转复核。候选不能覆盖基础拦截。</p>
+<p>修改标注将触发重新计算。反复依据验证结果调整标注可能造成偏差。模拟结果不能替代独立测试。只在训练及验证损失都下降时开放候选导出。导出的 JSON 需要经授权人员另行签名才能在命令行模拟加载。</p>
+<p>本机记录需要在源码包中运行 Start-Guard.cmd，再访问 http://127.0.0.1:18790/guard。仅手动读取最近 10000 条工具调用的序号、工具名和原决定。历史模式缺少可信资源上下文，不训练模型。</p></details>
+<details><summary>查看 Project X 权限规则与学习程序</summary><pre id="code"></pre></details>
+<footer id="footer"></footer>
+</main>
+<script>
+/* CORE */
+const demo=/* DEMO */,program=/* POLICY */,learner=/* LEARN */,engine=/* ENGINE */,fingerprint=/* HASH */,source=/* SOURCE */;
+/* UI */
+</script></body></html>

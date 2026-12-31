@@ -1,0 +1,18 @@
+# Exact-version module resolution. Only the host reads files.
+let graph = input("graph")
+let seen = []
+fn visit(id: String, path: Array) {
+    if id in seen { return }
+    assert(!(id in path), "循环依赖 " + id)
+    let m = graph.modules[id]
+    for dep in m.edges {
+        let dest = dep.module
+        assert(dest in graph.modules && dest != graph.entry, "非法导入 " + dest)
+        assert(graph.modules[dest].version == dep.version, "依赖版本不符 " + dest)
+        visit(dest,push(path,id))
+    }
+    seen = push(seen,id)
+    print(id)
+}
+visit(graph.entry,[])
+assert(len(seen)==len(graph.modules),"存在入口未引用的模块")
