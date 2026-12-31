@@ -13,13 +13,15 @@ import (
 	"unicode/utf8"
 )
 
-const provumVersion = "2.0.0-day1"
+const provumVersion = "2.0.0-day2"
 
 const provumHelp = "Provum " + provumVersion + " (Go engine) — the deterministic, verifiable, signable language for AI-generated logic\n" +
-	"provum check FILE.pv [--diag json]\n" +
-	"provum run   FILE.pv [--input grants.json] [--diag json]\n" +
+	"provum check  FILE.pv [--diag json]\n" +
+	"provum run    FILE.pv [--input grants.json] [--diag json]\n" +
+	"provum verify FILE.pv [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
+	"provum diff   FILE.pv [--baseline old.pv|old.pvb] [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
 	"provum --version | --help\n" +
-	"Exit codes: 0 ok, 1 diagnostics contain errors, 2 usage error."
+	"Exit codes: 0 ok, 1 diagnostics contain errors or verification failed, 2 usage error."
 
 func init() {
 	base := strings.ToLower(filepath.Base(os.Args[0]))
@@ -31,6 +33,7 @@ func init() {
 
 type pvOptions struct {
 	mode, file, input string
+	dataset, baseline string
 	diag              bool
 }
 
@@ -65,6 +68,26 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 			}
 			o.input = argv[i+1]
 			i++
+		case a == "--dataset" || strings.HasPrefix(a, "--dataset="):
+			if strings.HasPrefix(a, "--dataset=") {
+				o.dataset = a[len("--dataset="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--dataset needs a value")
+				}
+				o.dataset = argv[i+1]
+				i++
+			}
+		case a == "--baseline" || strings.HasPrefix(a, "--baseline="):
+			if strings.HasPrefix(a, "--baseline=") {
+				o.baseline = a[len("--baseline="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--baseline needs a value")
+				}
+				o.baseline = argv[i+1]
+				i++
+			}
 		default:
 			rest = append(rest, a)
 		}
@@ -77,12 +100,18 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 		fmt.Println(provumVersion)
 		return o, -1
 	}
-	if len(rest) != 2 || (rest[0] != "check" && rest[0] != "run") {
-		return o, pvUsage("expected: provum check|run FILE.pv")
+	if len(rest) != 2 || (rest[0] != "check" && rest[0] != "run" && rest[0] != "verify" && rest[0] != "diff") {
+		return o, pvUsage("expected: provum check|run|verify|diff FILE.pv")
 	}
 	o.mode, o.file = rest[0], rest[1]
-	if o.input != "" && o.mode != "run" {
-		return o, pvUsage("--input is only valid with run")
+	if o.input != "" && o.mode == "check" {
+		return o, pvUsage("--input is not valid with check")
+	}
+	if o.dataset != "" && o.mode != "verify" && o.mode != "diff" {
+		return o, pvUsage("--dataset is only valid with verify or diff")
+	}
+	if o.baseline != "" && o.mode != "diff" {
+		return o, pvUsage("--baseline is only valid with diff")
 	}
 	return o, 0
 }
@@ -90,13 +119,7 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 var pvSourceExt = regexp.MustCompile(`(?i)\.(pv|provum|px)$`)
 
 func pvClassify(msg string) string {
-	switch {
-	case strings.Contains(msg, "超过执行步数上限"):
-		return "E_BUDGET_STEPS"
-	case strings.Contains(msg, "未授权输入"):
-		return "E_CAP_DENIED"
-	}
-	return "E_RUNTIME"
+	return pvEngineCode(msg)
 }
 
 func pvHint(code string, limit int) string {
@@ -107,6 +130,10 @@ func pvHint(code string, limit int) string {
 		return "pass the input with --input grants.json; host grants cannot exceed what the program declares"
 	case "E_SYNTAX":
 		return "fix the syntax at the reported line and column"
+	case "E_TYPE":
+		return "fix the type mismatch at the reported line and column"
+	case "E_ASSERT":
+		return "an assert() condition was false; fix the rule or the asserted expectation"
 	}
 	return "fix the runtime error at the reported line and column"
 }
@@ -130,6 +157,9 @@ func provumMain() int {
 	}
 	if !pvSourceExt.MatchString(o.file) {
 		return pvUsage("source must be .pv, .provum or .px")
+	}
+	if o.mode == "verify" || o.mode == "diff" {
+		return pvHistoryMode(o)
 	}
 	raw, err := os.ReadFile(o.file)
 	if err != nil {
@@ -171,14 +201,30 @@ func provumMain() int {
 			program = decode(compiled)
 		}()
 		if perr != "" {
-			d := pvNewDiag("E_SYNTAX", "error", pline, pcol, perr, pvHint("E_SYNTAX", limit))
+			text := perr
+			if en := pvEnglishEngine(perr); en != perr {
+				text = en + " (" + perr + ")"
+			}
+			d := pvNewDiag("E_SYNTAX", "error", pline, pcol, text, pvHint("E_SYNTAX", limit))
 			d.EngineMsg = perr
 			diags = append(diags, d)
 		}
 		if nodes != nil {
 			cd, dn, un, _ := pvCheckCapabilities(h, nodes)
 			declared, used = dn, un
-			diags = append(diags, cd...)
+			referenced := map[string]bool{}
+			if h.Verify != nil && h.Verify.Input != nil {
+				referenced[*h.Verify.Input] = true
+			}
+			if h.Diff != nil && h.Diff.Input != nil {
+				referenced[*h.Diff.Input] = true
+			}
+			for _, d := range cd {
+				if d.Severity != "error" && d.Code == "W_CAP_UNUSED" && referenced[d.Symbol] {
+					continue
+				}
+				diags = append(diags, d)
+			}
 		}
 	}
 
@@ -225,6 +271,9 @@ func provumMain() int {
 					m := string(msg)
 					code := pvClassify(m)
 					text := m
+					if en := pvEnglishEngine(m); en != m {
+						text = en + " (" + m + ")"
+					}
 					if code == "E_BUDGET_STEPS" {
 						text = "step budget exceeded (" + m + ")"
 					} else if code == "E_CAP_DENIED" {
@@ -268,6 +317,12 @@ func provumMain() int {
 			"diagnostics":  diags,
 			"capabilities": map[string]any{"declared": declared, "used": used, "header": h.HasHeader},
 			"budget":       map[string]any{"steps": limit, "mem": mem},
+		}
+		if h.Verify != nil {
+			out["verify"] = h.Verify
+		}
+		if h.Diff != nil {
+			out["diff"] = h.Diff
 		}
 		if result != nil {
 			out["output"] = result.Output

@@ -1,0 +1,10 @@
+# refund_v1.pv - baseline production refund rule (demo)
+allow input("refund.history")
+budget steps 200000
+
+fn decide(o: Object) -> String {
+    if o.amount > 500 { return "REVIEW AMOUNT" }
+    if o.days > 30 { return "DENY WINDOW" }
+    if o.amount > 200 && o.prior_refunds >= 2 { return "REVIEW REPEAT" }
+    return "APPROVE OK"
+}

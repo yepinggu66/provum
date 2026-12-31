@@ -1,0 +1,25 @@
+# refund_v2.pv - AI-generated updated refund rule (demo)
+# Changes vs v1: chargeback risk goes to manual review, damaged goods are
+# accepted outside the 30-day window, the amount review threshold drops from
+# 500 to 400, and customers with 3+ prior refunds are denied.
+allow input("refund.history")
+budget steps 200000
+
+fn decide(o: Object) -> String {
+    if o.chargeback_risk { return "REVIEW RISK" }
+    if o.damaged && o.days > 30 { return "APPROVE DAMAGED" }
+    if o.amount > 400 { return "REVIEW AMOUNT" }
+    if o.days > 30 { return "DENY WINDOW" }
+    if o.prior_refunds >= 3 { return "DENY REPEAT" }
+    if o.amount > 200 && o.prior_refunds >= 2 { return "REVIEW REPEAT" }
+    return "APPROVE OK"
+}
+
+verify decide
+    over input("refund.history")
+    against "refund_history_1000.jsonl"
+    require pass >= 80%
+
+diff decide
+    over input("refund.history")
+    baseline "refund_v1.pv"

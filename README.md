@@ -2,7 +2,7 @@
 
 **Provum — the deterministic, verifiable, signable language for AI-generated logic.**
 
-> Status: early development (Day 1 of the V2.0 plan). Capability declarations, step budgets and structured diagnostics work today. History replay (`verify` / `diff`) and signed releases (`provum seal`) are planned, not implemented yet. Provum has not had an independent security audit.
+> Status: early development (Day 2 of the V2.0 plan). Capability declarations, step budgets, structured diagnostics and history replay (`verify` / `diff`) work today. Signed releases (`provum seal`) are planned, not implemented yet. Provum has not had an independent security audit.
 
 ## Why a language for AI-generated logic
 
@@ -28,7 +28,7 @@ print(decide(case))
 - `budget steps N` (1 to 500,000) sets the deterministic step limit for the run. Exceeding it stops the program with `E_BUDGET_STEPS`.
 - `allow` and `budget` are contextual keywords. They are declarations only at the top of the file, so existing code such as `let budget = 5000` keeps working unchanged.
 - `discover ... where ... minimize|maximize` is inherited from Project X and searches a finite list.
-- Planned: `verify <fn> over input("<dataset>") against "<field>"` and `diff <fn> ... baseline "<file.pvb>"` to replay historical records and compare old and new rules. Files that use them today are rejected with `E_UNSUPPORTED`.
+- `verify <fn> over input("<capability>") against "<field or dataset.jsonl>" require pass >= N%` replays every historical record through `fn` and reports the pass rate. `diff <fn> ... baseline "<file.pv | file.pvb>"` runs the baseline and the candidate on the same records and classifies each change as unchanged, stricter, looser, to_manual_review or other_change. Both are contextual statements handled before compilation, so the compilers are unchanged.
 
 ## Verified properties of the toolchain
 
@@ -87,12 +87,15 @@ node verify.js                 # existing Project X regression suite (JS part)
 cd native && go test ./... && go build -o ../provum-go . && cd ..
 PXVM=$PWD/provum-go node verify.js   # full suite including native cross-engine tests
 node test-provum.js            # Provum Day 1 tests (JS engine, and Go engine if provum-go exists)
+node test-provum-verify-diff.js   # Provum Day 2 verify/diff tests, JS vs Go parity
+node provum.js verify examples/provum/refund_v2.pv
+node provum.js diff   examples/provum/refund_v2.pv
 ```
 
 ## Limitations
 
-- `budget mem` is parsed but not enforced yet; only `budget steps` is deterministic across engines today.
-- Engine error messages are still in Chinese; diagnostics add a stable English `code`, `message` and `hint`.
+- `budget mem` is not part of the V2.0 launch and is rejected with `E_BUDGET_MEM_UNSUPPORTED`; only `budget steps` is enforced.
+- Provum CLI diagnostics show an English message (with the original engine message in parentheses) and a `fix_hint`; the underlying engine messages remain Chinese.
 - The Wasm backend only supports scalar kernels.
 
 ## License

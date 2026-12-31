@@ -1,5 +1,5 @@
 "use strict";
-// Provum header preprocessor (Day 1).
+// Provum header preprocessor (Day 1; Day 2 adds verify/diff directives).
 // Strips the top-of-file declaration region (allow / budget) into blank lines so
 // line numbers are preserved and the unchanged Project X 1.9 frontends can
 // compile the rest. "allow" and "budget" are contextual: they only count as
@@ -50,13 +50,101 @@ function parseBudget(rest, line, col, diags) {
         diags.push(diag("E_HEADER_SYNTAX", "error", line, col, `invalid memory budget "${m[1]}"`, "use: budget mem 1mb"));
       } else {
         out.mem = m[1].toLowerCase();
-        diags.push(diag("W_BUDGET_MEM_UNSUPPORTED", "warning", line, col, "budget mem is parsed but not enforced in this build (deterministic memory metering is not implemented yet)", "rely on budget steps for a deterministic limit", { symbol: m[1] }));
+        diags.push(diag("E_BUDGET_MEM_UNSUPPORTED", "error", line, col, "budget mem is not supported in Provum V2.0 (memory use cannot be metered deterministically across engines)", "remove the mem part and keep a deterministic limit: budget steps 200000", { symbol: m[1] }));
       }
     } else {
       diags.push(diag("E_HEADER_SYNTAX", "error", line, col, `invalid budget declaration "budget ${rest}"`, "use: budget steps 200000", { symbol: p }));
     }
   }
   return out;
+}
+
+
+// ---- Day 2: verify / diff history directives -------------------------------
+// Contextual statements, stripped to blank lines before the unchanged frontends
+// compile the file. Accepted forms (clauses may be on the same line or on
+// following indented continuation lines):
+//   verify [fn] [over input("cap") | over "data.jsonl"] [against "field"] [require pass >= N%] [min_pass X] [expect "VALUE"]
+//   diff   [fn] [over input("cap") | over "data.jsonl"] [baseline "old.pv|old.pvb"]
+const DIRECTIVE_START = /^(verify|diff)(\s|$)/;
+const CONT_WORD = /^(over|against|require|min_pass|expect|baseline)\b/;
+const CLAUSE_WORDS = new Set(["over", "against", "require", "min_pass", "expect", "baseline"]);
+
+function tokenizeDirective(text) {
+  const toks = [];
+  const re = /\s*(?:"([^"\\]*)"|([A-Za-z_][A-Za-z0-9_]*)|([0-9]+(?:\.[0-9]+)?)|(\()|(\))|(>=)|(%)|(\S))/y;
+  let i = 0;
+  while (i < text.length) {
+    re.lastIndex = i;
+    const m = re.exec(text);
+    if (!m) break;
+    i = re.lastIndex;
+    if (m[0].trim() === "") break;
+    if (m[1] !== undefined) toks.push({ k: "str", v: m[1] });
+    else if (m[2] !== undefined) toks.push({ k: "id", v: m[2] });
+    else if (m[3] !== undefined) toks.push({ k: "num", v: Number(m[3]) });
+    else toks.push({ k: "sym", v: m[4] || m[5] || m[6] || m[7] || m[8] });
+  }
+  return toks;
+}
+
+function isDatasetPath(p) { return /\.(json|jsonl|ndjson)$/i.test(p); }
+
+// Returns a directive object; pushes diagnostics on errors.
+function parseDirective(kind, text, line, col, diags) {
+  const d = { kind, fn: "decide", dataset: null, input: null, against: null, require: null, expect: null, baseline: null, line, col };
+  const code = kind === "verify" ? "E_VERIFY_SYNTAX" : "E_DIFF_SYNTAX";
+  const usage = kind === "verify"
+    ? 'use: verify decide over input("refund.history") against "decision" require pass >= 95%'
+    : 'use: diff decide over input("refund.history") baseline "refund_v1.pv"';
+  const bad = (msg) => diags.push(diag(code, "error", line, col, msg, usage));
+  const t = tokenizeDirective(text);
+  let i = 1;
+  const isWord = (x, w) => x && x.k === "id" && x.v === w;
+  if (t[i] && t[i].k === "id" && !CLAUSE_WORDS.has(t[i].v)) { d.fn = t[i].v; i++; }
+  const seen = new Set();
+  while (i < t.length) {
+    const w = t[i];
+    if (w.k !== "id" || !CLAUSE_WORDS.has(w.v)) { bad(`unexpected "${w.v}" in ${kind} statement`); return d; }
+    if (seen.has(w.v)) { bad(`${w.v} is given more than once in ${kind} statement`); return d; }
+    seen.add(w.v);
+    i++;
+    if (w.v === "over") {
+      if (isWord(t[i], "input") && t[i + 1] && t[i + 1].k === "sym" && t[i + 1].v === "(" && t[i + 2] && t[i + 2].k === "str" && t[i + 3] && t[i + 3].v === ")") {
+        d.input = t[i + 2].v; i += 4;
+      } else if (t[i] && t[i].k === "str") { d.dataset = t[i].v; i++; }
+      else { bad(`${kind} ... over needs input("name") or a dataset path "file.jsonl"`); return d; }
+    } else if (w.v === "against") {
+      if (!t[i] || t[i].k !== "str") { bad(`${kind} ... against needs a quoted field name or dataset path`); return d; }
+      if (isDatasetPath(t[i].v)) d.dataset = t[i].v; else d.against = t[i].v;
+      i++;
+    } else if (w.v === "baseline") {
+      if (kind !== "diff") { bad("baseline is only valid in a diff statement"); return d; }
+      if (!t[i] || t[i].k !== "str") { bad('diff ... baseline needs a quoted file path, e.g. baseline "refund_v1.pv"'); return d; }
+      d.baseline = t[i].v; i++;
+    } else if (w.v === "require") {
+      if (kind !== "verify") { bad("require pass is only valid in a verify statement"); return d; }
+      if (!isWord(t[i], "pass") || !t[i + 1] || t[i + 1].v !== ">=" || !t[i + 2] || t[i + 2].k !== "num") { bad("require needs: require pass >= N%"); return d; }
+      let v = t[i + 2].v; i += 3;
+      if (t[i] && t[i].k === "sym" && t[i].v === "%") i++;
+      if (v < 0 || v > 100) { bad("require pass threshold must be between 0% and 100%"); return d; }
+      d.require = v;
+    } else if (w.v === "min_pass") {
+      if (kind !== "verify") { bad("min_pass is only valid in a verify statement"); return d; }
+      if (!t[i] || t[i].k !== "num") { bad("min_pass needs a number, e.g. min_pass 0.95"); return d; }
+      let v = t[i].v; i++;
+      if (t[i] && t[i].k === "sym" && t[i].v === "%") { i++; }
+      else if (v <= 1) v = v * 100;
+      if (v < 0 || v > 100) { bad("min_pass must be a fraction from 0 to 1 or a percentage from 0 to 100"); return d; }
+      d.require = Math.round(v * 1e6) / 1e6;
+    } else if (w.v === "expect") {
+      if (kind !== "verify") { bad("expect is only valid in a verify statement"); return d; }
+      if (!t[i] || t[i].k !== "str") { bad('expect needs a quoted decision, e.g. expect "APPROVE OK"'); return d; }
+      d.expect = t[i].v; i++;
+    }
+  }
+  if (d.against !== null && d.expect !== null) bad("verify cannot use both against and expect");
+  return d;
 }
 
 // Returns { stripped, hasHeader, declared:[{name,line,col}], budget:{steps,mem}, diagnostics, verifyBlocks }
@@ -67,6 +155,7 @@ function preprocess(src) {
   const declared = [];
   const budget = { steps: null, mem: null };
   let hasHeader = false, inRegion = true, budgetSeen = false;
+  let verifyStmt = null, diffStmt = null;
   const out = lines.slice();
   const verifyBlocks = [];
   for (let i = 0; i < lines.length; i++) {
@@ -100,11 +189,33 @@ function preprocess(src) {
       diags.push(diag("E_HEADER_SYNTAX", "error", lineNo, col, `invalid declaration "${text}"`, 'use: allow input("name") or budget steps 200000'));
       continue;
     }
-    if (VERIFY_WORD.test(text)) {
-      verifyBlocks.push({ line: lineNo, col, text });
-      diags.push(diag("E_UNSUPPORTED", "error", lineNo, col, `"${text.split(/\s/)[0]}" statements are planned for a later milestone and are not executable yet`, "remove the verify/diff block for now"));
+    if (DIRECTIVE_START.test(text) && !/^\s*(verify|diff)\s*[=(.\[]/.test(text)) {
+      const kind = text.split(/\s/)[0];
+      let joined = text;
       out[i] = "";
       inRegion = false;
+      // continuation lines: following non-blank lines that start with a clause word
+      let j = i + 1;
+      while (j < lines.length) {
+        let k = j;
+        while (k < lines.length && lines[k].trim() === "") k++;
+        if (k >= lines.length) break;
+        const ct = stripComment(lines[k]);
+        if (!CONT_WORD.test(ct)) break;
+        joined += " " + ct;
+        for (let q = j; q <= k; q++) out[q] = "";
+        j = k + 1;
+      }
+      i = j - 1;
+      const d = parseDirective(kind, joined, lineNo, col, diags);
+      if (kind === "verify") {
+        if (verifyStmt) diags.push(diag("E_VERIFY_SYNTAX", "error", lineNo, col, "verify is declared more than once", "keep a single verify statement"));
+        else verifyStmt = d;
+      } else {
+        if (diffStmt) diags.push(diag("E_DIFF_SYNTAX", "error", lineNo, col, "diff is declared more than once", "keep a single diff statement"));
+        else diffStmt = d;
+      }
+      verifyBlocks.push({ line: lineNo, col, text: joined });
       continue;
     }
     inRegion = false;
@@ -113,7 +224,7 @@ function preprocess(src) {
       out[i] = "";
     }
   }
-  return { stripped: out.join("\n"), hasHeader, declared, budget, diagnostics: diags, verifyBlocks };
+  return { stripped: out.join("\n"), hasHeader, declared, budget, diagnostics: diags, verifyBlocks, verify: verifyStmt, diff: diffStmt };
 }
 
 // ast: px-core parse result. Lists literal input() names with positions and detects dynamic names.

@@ -18,6 +18,9 @@ var (
 	pvAllowWord   = regexp.MustCompile(`^allow\b`)
 	pvBudgetWord  = regexp.MustCompile(`^budget\s+(steps|mem)\b`)
 	pvVerifyWord  = regexp.MustCompile(`^(verify|diff)\b`)
+	pvDirectiveStart = regexp.MustCompile(`^(verify|diff)(\s|$)`)
+	pvDirectiveNot   = regexp.MustCompile(`^\s*(verify|diff)\s*[=(.\[]`)
+	pvContWord       = regexp.MustCompile(`^(over|against|require|min_pass|expect|baseline)\b`)
 	pvStepsPart   = regexp.MustCompile(`^steps\s+(\S+)$`)
 	pvMemPart     = regexp.MustCompile(`^mem\s+(\S+)$`)
 	pvDigits      = regexp.MustCompile(`^[0-9]+$`)
@@ -62,6 +65,8 @@ type pvHeader struct {
 	Steps       *int
 	Mem         *string
 	Diagnostics []pvDiag
+	Verify      *pvDirective
+	Diff        *pvDirective
 }
 
 func pvCommentOrBlank(line string) bool {
@@ -110,7 +115,7 @@ func pvParseBudget(rest string, line, col int, diags *[]pvDiag) (*int, *string) 
 			} else {
 				v := strings.ToLower(m[1])
 				mem = &v
-				d := pvNewDiag("W_BUDGET_MEM_UNSUPPORTED", "warning", line, col, "budget mem is parsed but not enforced in this build (deterministic memory metering is not implemented yet)", "rely on budget steps for a deterministic limit")
+				d := pvNewDiag("E_BUDGET_MEM_UNSUPPORTED", "error", line, col, "budget mem is not supported in Provum V2.0 (memory use cannot be metered deterministically across engines)", "remove the mem part and keep a deterministic limit: budget steps 200000")
 				d.Symbol = m[1]
 				*diags = append(*diags, d)
 			}
@@ -181,11 +186,45 @@ func pvPreprocess(src string) pvHeader {
 				continue
 			}
 		}
-		if pvVerifyWord.MatchString(text) {
-			word := strings.Fields(text)[0]
-			h.Diagnostics = append(h.Diagnostics, pvNewDiag("E_UNSUPPORTED", "error", lineNo, col, "\""+word+"\" statements are planned for a later milestone and are not executable yet", "remove the verify/diff block for now"))
+		if pvDirectiveStart.MatchString(text) && !pvDirectiveNot.MatchString(text) {
+			kind := strings.Fields(text)[0]
+			joined := text
 			out[i] = ""
 			inRegion = false
+			j := i + 1
+			for j < len(lines) {
+				k := j
+				for k < len(lines) && strings.TrimSpace(lines[k]) == "" {
+					k++
+				}
+				if k >= len(lines) {
+					break
+				}
+				ct := pvStripComment(lines[k])
+				if !pvContWord.MatchString(ct) {
+					break
+				}
+				joined += " " + ct
+				for q := j; q <= k; q++ {
+					out[q] = ""
+				}
+				j = k + 1
+			}
+			i = j - 1
+			d := pvParseDirective(kind, joined, lineNo, col, &h.Diagnostics)
+			if kind == "verify" {
+				if h.Verify != nil {
+					h.Diagnostics = append(h.Diagnostics, pvNewDiag("E_VERIFY_SYNTAX", "error", lineNo, col, "verify is declared more than once", "keep a single verify statement"))
+				} else {
+					h.Verify = d
+				}
+			} else {
+				if h.Diff != nil {
+					h.Diagnostics = append(h.Diagnostics, pvNewDiag("E_DIFF_SYNTAX", "error", lineNo, col, "diff is declared more than once", "keep a single diff statement"))
+				} else {
+					h.Diff = d
+				}
+			}
 			continue
 		}
 		inRegion = false
