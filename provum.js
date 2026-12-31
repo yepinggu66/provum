@@ -2,22 +2,29 @@
 "use strict";
 // Provum CLI (JS engine).
 //   provum check|run FILE [--input grants.json] [--diag json]
-//   provum verify FILE.pv [--dataset data.jsonl] [--input grants.json] [--diag json]
-//   provum diff   FILE.pv [--baseline old.pv|old.pvb] [--dataset data.jsonl] [--input grants.json] [--diag json]
+//   provum verify FILE.pv [--dataset|--history data.jsonl] [--input grants.json] [--diag json]
+//   provum diff   FILE.pv [--baseline old.pv|old.pvb] [--dataset|--history data.jsonl] [--input grants.json] [--diag json]
+//   provum keygen [--out prefix] [--priv file.pem] [--pub file.pem] [--force] [--diag json]
+//   provum seal   FILE.pv [--key priv.pem] [--out out.pvb] [--receipt out.receipt.json] [--dataset|--history data.jsonl] [--baseline old.pv|old.pvb] [--input grants.json] [--approve] [--approver name] [--diag json]
+//   provum audit  RECEIPT.json --pub pub.pem [--pvb file.pvb] [--dataset|--history data.jsonl] [--baseline old.pv|old.pvb] [--input grants.json] [--diag json]
 const fs = require("node:fs"), path = require("node:path");
 const px = require("./px-core");
 const vm = require("./pxvm");
 const H = require("./header.js");
 const V = require("./history.js");
+const S = require("./seal.js");
 
-const VERSION = "2.0.0-day2";
+const VERSION = "2.0.0-day3";
 const HELP = "Provum " + VERSION + " (JS engine) — the deterministic, verifiable, signable language for AI-generated logic\n" +
 "provum check  FILE.pv [--diag json]\n" +
 "provum run    FILE.pv [--input grants.json] [--diag json]\n" +
 "provum verify FILE.pv [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
 "provum diff   FILE.pv [--baseline old.pv|old.pvb] [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
+"provum keygen [--out prefix] [--priv priv.pem] [--pub pub.pem] [--force] [--diag json]\n" +
+"provum seal   FILE.pv [--key priv.pem] [--out out.pvb] [--receipt out.receipt.json] [--history data.jsonl] [--baseline old.pv|old.pvb] [--approve] [--approver name] [--diag json]\n" +
+"provum audit  RECEIPT.json --pub pub.pem [--pvb file.pvb] [--history data.jsonl] [--baseline old.pv|old.pvb] [--diag json]\n" +
 "provum --version | --help\n" +
-"Exit codes: 0 ok, 1 diagnostics contain errors or verification failed, 2 usage error.";
+"Exit codes: 0 ok, 1 diagnostics contain errors or verification/audit failed, 2 usage error.";
 
 function usage(msg) {
   if (msg) console.error("provum: " + msg);
@@ -26,27 +33,49 @@ function usage(msg) {
 }
 
 function parseArgs(argv) {
-  const o = { mode: null, file: null, input: null, diag: null, dataset: null, baseline: null };
+  const o = {
+    mode: null, file: null, input: null, diag: null, dataset: null, baseline: null,
+    key: null, pub: null, priv: null, out: null, receipt: null, pvb: null,
+    approve: false, approver: null, force: false,
+  };
   const rest = [];
   const value = (i, name) => { if (i + 1 >= argv.length) usage(name + " needs a value"); return argv[i + 1]; };
+  const takeOpt = (a, i, name, field) => {
+    if (a === name) { o[field] = value(i, name); return 1; }
+    if (a.startsWith(name + "=")) { o[field] = a.slice(name.length + 1); return 0; }
+    return -1;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--diag") { o.diag = value(i, "--diag"); i++; if (o.diag !== "json") usage("--diag only supports: json"); }
     else if (a.startsWith("--diag=")) { o.diag = a.slice(7); if (o.diag !== "json") usage("--diag only supports: json"); }
-    else if (a === "--input") { o.input = value(i, "--input"); i++; }
-    else if (a === "--dataset") { o.dataset = value(i, "--dataset"); i++; }
-    else if (a.startsWith("--dataset=")) o.dataset = a.slice(10);
-    else if (a === "--baseline") { o.baseline = value(i, "--baseline"); i++; }
-    else if (a.startsWith("--baseline=")) o.baseline = a.slice(11);
-    else rest.push(a);
+    else if (a === "--approve") o.approve = true;
+    else if (a === "--force") o.force = true;
+    else {
+      let matched = false;
+      for (const [flag, field] of [
+        ["--input", "input"], ["--dataset", "dataset"], ["--history", "dataset"],
+        ["--baseline", "baseline"], ["--key", "key"], ["--pub", "pub"], ["--priv", "priv"],
+        ["--out", "out"], ["--receipt", "receipt"], ["--pvb", "pvb"], ["--approver", "approver"],
+      ]) {
+        const step = takeOpt(a, i, flag, field);
+        if (step >= 0) { i += step; matched = true; break; }
+      }
+      if (!matched) rest.push(a);
+    }
   }
   if (rest.length === 1 && (rest[0] === "--help" || rest[0] === "-h")) { console.log(HELP); process.exit(0); }
   if (rest.length === 1 && rest[0] === "--version") { console.log(VERSION); process.exit(0); }
-  if (rest.length !== 2 || !["check", "run", "verify", "diff"].includes(rest[0])) usage("expected: provum check|run|verify|diff FILE.pv");
+  if (rest.length === 1 && rest[0] === "keygen") { o.mode = "keygen"; return o; }
+  if (rest.length !== 2 || !["check", "run", "verify", "diff", "seal", "audit"].includes(rest[0])) {
+    usage("expected: provum check|run|verify|diff|seal|audit FILE (or provum keygen)");
+  }
   o.mode = rest[0]; o.file = rest[1];
   if (o.input && o.mode === "check") usage("--input is not valid with check");
-  if (o.dataset && !["verify", "diff"].includes(o.mode)) usage("--dataset is only valid with verify or diff");
-  if (o.baseline && o.mode !== "diff") usage("--baseline is only valid with diff");
+  if (o.dataset && !["verify", "diff", "seal", "audit"].includes(o.mode)) usage("--dataset/--history is only valid with verify, diff, seal, or audit");
+  if (o.baseline && !["diff", "seal", "audit"].includes(o.mode)) usage("--baseline is only valid with diff, seal, or audit");
+  if (o.mode === "seal" && o.approve && !o.key) usage("--approve requires --key <private.pem>");
+  if (o.mode === "audit" && !o.pub) usage("audit requires --pub <public.pem>");
   return o;
 }
 
@@ -78,11 +107,86 @@ function readGrants(file) {
 function failReport(o, err) {
   const d = H.diag(err.code || "E_RUNTIME", "error", err.extra && err.extra.line || null, err.extra && err.extra.col || null, err.message, err.hint || "fix the reported problem");
   if (o.diag === "json") {
-    console.log(JSON.stringify({ format: o.mode === "diff" ? "PROVUM-DIFF-1" : "PROVUM-VERIFY-1", ok: false, mode: o.mode, engine: "js", file: o.file, diagnostics: [d] }, null, 2));
+    const fmt = o.mode === "diff" ? "PROVUM-DIFF-1" : o.mode === "verify" ? "PROVUM-VERIFY-1" : o.mode === "seal" ? "PROVUM-SEAL-1" : o.mode === "audit" ? "PROVUM-AUDIT-1" : "PROVUM-KEYGEN-1";
+    console.log(JSON.stringify({ format: fmt, ok: false, mode: o.mode, engine: "js", file: o.file, diagnostics: [d] }, null, 2));
   } else {
-    console.error(o.file + ":" + (d.line ?? "?") + ":" + (d.col ?? "?") + " error " + d.code + ": " + d.message + "\n  hint: " + d.hint);
+    console.error((o.file || "provum") + ":" + (d.line ?? "?") + ":" + (d.col ?? "?") + " error " + d.code + ": " + d.message + "\n  hint: " + d.hint);
   }
   process.exit(1);
+}
+
+function keygenMode(o) {
+  let res;
+  try { res = S.generateKeypair(o); }
+  catch (e) { if (e instanceof V.ProvumError) failReport(o, e); throw e; }
+  if (o.diag === "json") {
+    console.log(JSON.stringify({ format: "PROVUM-KEYGEN-1", ok: true, engine: "js", ...res }, null, 2));
+  } else {
+    console.log("Provum keygen | Ed25519 keypair generated");
+    console.log("private key: " + res.private_key + " (keep secret, mode 0600)");
+    console.log("public key:  " + res.public_key);
+    console.log("pubkey sha256: " + res.pubkey_sha256);
+  }
+  process.exit(0);
+}
+
+function sealMode(o) {
+  const grants = o.input ? readGrants(o.input) : null;
+  let res;
+  try { res = S.runSeal({ ...o, grants }); }
+  catch (e) { if (e instanceof V.ProvumError) failReport(o, e); throw e; }
+
+  if (o.diag === "json") {
+    console.log(JSON.stringify({ format: "PROVUM-SEAL-1", engine: "js", ...res }, null, 2));
+  } else {
+    for (const d of (res.diagnostics || [])) {
+      console.error(o.file + ":" + (d.line ?? "?") + ":" + (d.col ?? "?") + " " + d.severity + " " + d.code + ": " + d.message + "\n  hint: " + d.hint);
+    }
+    if (!res.ok) {
+      console.log("Provum seal | REFUSED (" + res.code + ")");
+    } else if (!res.sealed) {
+      console.log("Provum seal preview | " + o.file + " (NOT SEALED — approval required)");
+      console.log("bytecode sha256: " + res.hashes.bytecode_sha256);
+      if (res.verify) console.log("verify: " + res.verify.passed + " / " + res.verify.total + " (" + res.verify.pass_rate.toFixed(2) + "%) | max steps " + res.verify.max_steps_used + " / " + res.budget.steps);
+      if (res.diff) console.log("diff: unchanged " + res.diff.unchanged + " | stricter " + res.diff.stricter + " | looser " + res.diff.looser + " | to_manual_review " + res.diff.to_manual_review + " | other_change " + res.diff.other_change);
+      console.log("Approval required: re-run with --approve --key <private.pem> to write .pvb and signed receipt.");
+    } else {
+      console.log("Provum seal | SEALED & SIGNED (Ed25519)");
+      console.log("bytecode: " + res.out_pvb + " (" + res.bytecode_bytes + " bytes, sha256 " + res.receipt.hashes.bytecode_sha256 + ")");
+      console.log("receipt:  " + res.out_receipt + " (format " + res.receipt.format + ")");
+      console.log("approver: " + res.receipt.approver + " | pubkey sha256: " + res.receipt.signer_pubkey_sha256);
+      if (res.receipt.verify) console.log("verify:   " + res.receipt.verify.passed + " / " + res.receipt.verify.total + " (" + res.receipt.verify.pass_rate.toFixed(2) + "%)");
+      if (res.receipt.diff) console.log("diff:     unchanged " + res.receipt.diff.unchanged + " | stricter " + res.receipt.diff.stricter + " | looser " + res.receipt.diff.looser + " | to_manual_review " + res.receipt.diff.to_manual_review + " | other_change " + res.receipt.diff.other_change);
+    }
+  }
+  process.exit(res.ok ? 0 : 1);
+}
+
+function auditMode(o) {
+  const grants = o.input ? readGrants(o.input) : null;
+  let res;
+  try { res = S.runAudit({ ...o, grants }); }
+  catch (e) { if (e instanceof V.ProvumError) failReport(o, e); throw e; }
+
+  if (o.diag === "json") {
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    for (const d of (res.diagnostics || [])) {
+      console.error(o.file + " " + d.severity + " " + d.code + ": " + d.message + "\n  hint: " + d.hint);
+    }
+    if (res.ok) {
+      console.log("Provum audit | PASS | " + o.file);
+      console.log("approver: " + res.approver + " | sealed_at: " + res.sealed_at + " | sealed_by: " + res.sealed_by_engine);
+      console.log("signature: VALID (Ed25519, pubkey sha256 " + res.signer_pubkey_sha256 + ")");
+      console.log("bytecode:  MATCH (" + res.hashes.bytecode_sha256 + ")");
+      if (res.checks.dataset_hash) console.log("dataset:   MATCH (" + res.hashes.dataset_sha256 + ")");
+      if (res.checks.verify_replay) console.log("verify:    REPLAY MATCH (" + res.verify.passed + " / " + res.verify.total + ", " + res.verify.pass_rate.toFixed(2) + "%)");
+      if (res.checks.diff_replay) console.log("diff:      REPLAY MATCH (unchanged " + res.diff.unchanged + ", stricter " + res.diff.stricter + ", looser " + res.diff.looser + ", to_manual_review " + res.diff.to_manual_review + ")");
+    } else {
+      console.log("Provum audit | FAIL | " + o.file);
+    }
+  }
+  process.exit(res.ok ? 0 : 1);
 }
 
 function historyMode(o) {
@@ -171,7 +275,10 @@ function historyMode(o) {
 
 function main() {
   const o = parseArgs(process.argv.slice(2));
+  if (o.mode === "keygen") return keygenMode(o);
+  if (o.mode === "audit") return auditMode(o);
   if (!/\.(pv|provum|px)$/i.test(o.file)) usage("source must be .pv, .provum or .px");
+  if (o.mode === "seal") return sealMode(o);
   if (o.mode === "verify" || o.mode === "diff") return historyMode(o);
   let raw;
   try { raw = fs.readFileSync(o.file); } catch (e) { usage("cannot read " + o.file); }

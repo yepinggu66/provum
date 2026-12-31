@@ -79,6 +79,7 @@ func pvLoadDataset(file string) (*pvDataset, *pvError) {
 	if !utf8.Valid(raw) {
 		return nil, pvErr("E_DATASET", "dataset "+file+" must be UTF-8", "save the dataset as UTF-8 JSON or JSONL")
 	}
+	rawSHA := pvSHA(raw)
 	raw = bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})
 	text := string(raw)
 	trimmed := strings.TrimSpace(text)
@@ -124,7 +125,7 @@ func pvLoadDataset(file string) (*pvDataset, *pvError) {
 	if len(items) > pvMaxRecords {
 		return nil, pvErr("E_DATASET", fmt.Sprintf("dataset %s has %d records; the limit is %d", file, len(items), pvMaxRecords), fmt.Sprintf("use at most %d records per run", pvMaxRecords))
 	}
-	ds := &pvDataset{SHA: pvSHA(raw)}
+	ds := &pvDataset{SHA: rawSHA}
 	for i, it := range items {
 		m, ok := pvDecodeRecord(it)
 		if !ok {

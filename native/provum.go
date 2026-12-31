@@ -13,15 +13,18 @@ import (
 	"unicode/utf8"
 )
 
-const provumVersion = "2.0.0-day2"
+const provumVersion = "2.0.0-day3"
 
 const provumHelp = "Provum " + provumVersion + " (Go engine) — the deterministic, verifiable, signable language for AI-generated logic\n" +
 	"provum check  FILE.pv [--diag json]\n" +
 	"provum run    FILE.pv [--input grants.json] [--diag json]\n" +
 	"provum verify FILE.pv [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
 	"provum diff   FILE.pv [--baseline old.pv|old.pvb] [--dataset data.jsonl] [--input grants.json] [--diag json]\n" +
+	"provum keygen [--out prefix] [--priv priv.pem] [--pub pub.pem] [--force] [--diag json]\n" +
+	"provum seal   FILE.pv [--key priv.pem] [--out out.pvb] [--receipt out.receipt.json] [--history data.jsonl] [--baseline old.pv|old.pvb] [--approve] [--approver name] [--diag json]\n" +
+	"provum audit  RECEIPT.json --pub pub.pem [--pvb file.pvb] [--history data.jsonl] [--baseline old.pv|old.pvb] [--diag json]\n" +
 	"provum --version | --help\n" +
-	"Exit codes: 0 ok, 1 diagnostics contain errors or verification failed, 2 usage error."
+	"Exit codes: 0 ok, 1 diagnostics contain errors or verification/audit failed, 2 usage error."
 
 func init() {
 	base := strings.ToLower(filepath.Base(os.Args[0]))
@@ -34,6 +37,10 @@ func init() {
 type pvOptions struct {
 	mode, file, input string
 	dataset, baseline string
+	key, pub, priv    string
+	out, receipt, pvb string
+	approver          string
+	approve, force    bool
 	diag              bool
 }
 
@@ -78,6 +85,16 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 				o.dataset = argv[i+1]
 				i++
 			}
+		case a == "--history" || strings.HasPrefix(a, "--history="):
+			if strings.HasPrefix(a, "--history=") {
+				o.dataset = a[len("--history="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--history needs a value")
+				}
+				o.dataset = argv[i+1]
+				i++
+			}
 		case a == "--baseline" || strings.HasPrefix(a, "--baseline="):
 			if strings.HasPrefix(a, "--baseline=") {
 				o.baseline = a[len("--baseline="):]
@@ -88,6 +105,80 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 				o.baseline = argv[i+1]
 				i++
 			}
+		case a == "--key" || strings.HasPrefix(a, "--key="):
+			if strings.HasPrefix(a, "--key=") {
+				o.key = a[len("--key="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--key needs a value")
+				}
+				o.key = argv[i+1]
+				i++
+			}
+		case a == "--pub" || strings.HasPrefix(a, "--pub="):
+			if strings.HasPrefix(a, "--pub=") {
+				o.pub = a[len("--pub="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--pub needs a value")
+				}
+				o.pub = argv[i+1]
+				i++
+			}
+		case a == "--priv" || strings.HasPrefix(a, "--priv="):
+			if strings.HasPrefix(a, "--priv=") {
+				o.priv = a[len("--priv="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--priv needs a value")
+				}
+				o.priv = argv[i+1]
+				i++
+			}
+		case a == "--out" || strings.HasPrefix(a, "--out="):
+			if strings.HasPrefix(a, "--out=") {
+				o.out = a[len("--out="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--out needs a value")
+				}
+				o.out = argv[i+1]
+				i++
+			}
+		case a == "--receipt" || strings.HasPrefix(a, "--receipt="):
+			if strings.HasPrefix(a, "--receipt=") {
+				o.receipt = a[len("--receipt="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--receipt needs a value")
+				}
+				o.receipt = argv[i+1]
+				i++
+			}
+		case a == "--pvb" || strings.HasPrefix(a, "--pvb="):
+			if strings.HasPrefix(a, "--pvb=") {
+				o.pvb = a[len("--pvb="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--pvb needs a value")
+				}
+				o.pvb = argv[i+1]
+				i++
+			}
+		case a == "--approver" || strings.HasPrefix(a, "--approver="):
+			if strings.HasPrefix(a, "--approver=") {
+				o.approver = a[len("--approver="):]
+			} else {
+				if i+1 >= len(argv) {
+					return o, pvUsage("--approver needs a value")
+				}
+				o.approver = argv[i+1]
+				i++
+			}
+		case a == "--approve":
+			o.approve = true
+		case a == "--force":
+			o.force = true
 		default:
 			rest = append(rest, a)
 		}
@@ -100,18 +191,28 @@ func pvParseArgs(argv []string) (pvOptions, int) {
 		fmt.Println(provumVersion)
 		return o, -1
 	}
-	if len(rest) != 2 || (rest[0] != "check" && rest[0] != "run" && rest[0] != "verify" && rest[0] != "diff") {
-		return o, pvUsage("expected: provum check|run|verify|diff FILE.pv")
+	if len(rest) == 1 && rest[0] == "keygen" {
+		o.mode = "keygen"
+		return o, 0
+	}
+	if len(rest) != 2 || (rest[0] != "check" && rest[0] != "run" && rest[0] != "verify" && rest[0] != "diff" && rest[0] != "seal" && rest[0] != "audit") {
+		return o, pvUsage("expected: provum check|run|verify|diff|seal|audit FILE (or provum keygen)")
 	}
 	o.mode, o.file = rest[0], rest[1]
 	if o.input != "" && o.mode == "check" {
 		return o, pvUsage("--input is not valid with check")
 	}
-	if o.dataset != "" && o.mode != "verify" && o.mode != "diff" {
-		return o, pvUsage("--dataset is only valid with verify or diff")
+	if o.dataset != "" && o.mode != "verify" && o.mode != "diff" && o.mode != "seal" && o.mode != "audit" {
+		return o, pvUsage("--dataset/--history is only valid with verify, diff, seal, or audit")
 	}
-	if o.baseline != "" && o.mode != "diff" {
-		return o, pvUsage("--baseline is only valid with diff")
+	if o.baseline != "" && o.mode != "diff" && o.mode != "seal" && o.mode != "audit" {
+		return o, pvUsage("--baseline is only valid with diff, seal, or audit")
+	}
+	if o.mode == "seal" && o.approve && o.key == "" {
+		return o, pvUsage("--approve requires --key <private.pem>")
+	}
+	if o.mode == "audit" && o.pub == "" {
+		return o, pvUsage("audit requires --pub <public.pem>")
 	}
 	return o, 0
 }
@@ -155,8 +256,17 @@ func provumMain() int {
 	if rc != 0 {
 		return rc
 	}
+	if o.mode == "keygen" {
+		return pvKeygenMode(o)
+	}
+	if o.mode == "audit" {
+		return pvAuditMode(o)
+	}
 	if !pvSourceExt.MatchString(o.file) {
 		return pvUsage("source must be .pv, .provum or .px")
+	}
+	if o.mode == "seal" {
+		return pvSealMode(o)
 	}
 	if o.mode == "verify" || o.mode == "diff" {
 		return pvHistoryMode(o)

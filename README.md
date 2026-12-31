@@ -2,7 +2,7 @@
 
 **Provum — the deterministic, verifiable, signable language for AI-generated logic.**
 
-> Status: early development (Day 2 of the V2.0 plan). Capability declarations, step budgets, structured diagnostics and history replay (`verify` / `diff`) work today. Signed releases (`provum seal`) are planned, not implemented yet. Provum has not had an independent security audit.
+> Status: early development (Day 3 of the V2.0 plan). Capability declarations, step budgets, structured diagnostics, history replay (`verify` / `diff`), Ed25519 signed releases (`provum seal --approve`), and deterministic cross-engine verification (`provum audit`) work today across both JS and Go engines. Provum has not had an independent security audit.
 
 ## Why a language for AI-generated logic
 
@@ -88,8 +88,12 @@ cd native && go test ./... && go build -o ../provum-go . && cd ..
 PXVM=$PWD/provum-go node verify.js   # full suite including native cross-engine tests
 node test-provum.js            # Provum Day 1 tests (JS engine, and Go engine if provum-go exists)
 node test-provum-verify-diff.js   # Provum Day 2 verify/diff tests, JS vs Go parity
+node test-provum-seal-audit.js    # Provum Day 3 keygen/seal/audit tests, JS <-> Go cross-verification
 node provum.js verify examples/provum/refund_v2.pv
 node provum.js diff   examples/provum/refund_v2.pv
+node provum.js keygen --out /tmp/reviewer
+node provum.js seal   examples/provum/refund_v2.pv --approve --approver "Pinggu" --key /tmp/reviewer.private.pem --out /tmp/v2.pvb --receipt /tmp/v2.receipt.json
+PROVUM_CLI=1 ./provum-go audit /tmp/v2.receipt.json --pub /tmp/reviewer.public.pem --pvb /tmp/v2.pvb --history examples/provum/refund_history_1000.jsonl --baseline examples/provum/refund_v1.pv
 ```
 
 ## Limitations
