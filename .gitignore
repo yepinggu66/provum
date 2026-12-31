@@ -2,3 +2,5 @@ provum-go
 pxvm
 /provum
 native/provum
+*.pem
+*.key

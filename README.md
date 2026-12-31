@@ -1,5 +1,7 @@
 # Provum
 
+**[Try the 60-second Browser Playground](https://provum.weixiayu.com/)**
+
 **Provum — the deterministic, verifiable, signable language for AI-generated logic.**
 
 > Status: early development (Day 3 of the V2.0 plan). Capability declarations, step budgets, structured diagnostics, history replay (`verify` / `diff`), Ed25519 signed releases (`provum seal --approve`), and deterministic cross-engine verification (`provum audit`) work today across both JS and Go engines. Provum has not had an independent security audit.
