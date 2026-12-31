@@ -1,0 +1,11 @@
+# refund_ok.pv - demo refund rule
+allow input("refund.history")
+budget steps 200000
+
+fn decide(o: Object) -> String {
+    if o.amount > 500 { return "REVIEW AMOUNT" }
+    if o.days > 30 { return "DENY WINDOW" }
+    return "APPROVE OK"
+}
+let case = input("refund.history")
+print(decide(case))

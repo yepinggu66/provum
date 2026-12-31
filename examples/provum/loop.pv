@@ -1,0 +1,4 @@
+budget steps 500
+let i = 0
+while true { i = i + 1 }
+print(i)
