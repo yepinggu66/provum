@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provum Playground</title>
+<style>/*PROVUM_CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <h1><span>Provum</span></h1>
+      <div class="tag">The deterministic, verifiable, signable language for AI-generated logic</div>
+    </div>
+    <div class="steps">
+      <button type="button" id="step-check">1. Check</button>
+      <button type="button" id="step-fix">2. Apply Preset Fix (demo)</button>
+      <button type="button" id="step-vd" class="primary">3. Verify &amp; Diff (1,000)</button>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="pane">
+      <div class="pane-h">
+        <span class="name" id="file-name">refund_bad.pv</span>
+        <div class="presets" id="presets">
+          <button type="button" data-file="refund_bad.pv">refund_bad.pv</button>
+          <button type="button" data-file="refund_v2.pv">refund_v2.pv</button>
+          <button type="button" data-file="refund_v1.pv">refund_v1.pv</button>
+        </div>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter"></div>
+        <div class="stack">
+          <pre class="hl" id="hl" aria-hidden="true"></pre>
+          <textarea class="code" id="code" spellcheck="false" aria-label="Provum source editor"></textarea>
+        </div>
+      </div>
+      <div class="pills" id="pills"></div>
+    </section>
+    <section class="pane">
+      <div class="tabs" id="tabs">
+        <button type="button" data-tab="diag" class="on">Diagnostics</button>
+        <button type="button" data-tab="vd">Verify &amp; Diff</button>
+        <button type="button" data-tab="seal" disabled title="Coming in the next playground step">Seal &amp; Audit</button>
+        <button type="button" data-tab="wasm" disabled title="Coming in the next playground step">Wasm &amp; Self-Host</button>
+      </div>
+      <div class="body" id="panel-diag"></div>
+      <div class="body" id="panel-vd" hidden></div>
+    </section>
+  </main>
+</div>
+<script>/*PROVUM_RUNTIME*/</script>
+<script>/*PROVUM_APP*/</script>
+</body>
+</html>
