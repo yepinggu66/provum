@@ -19,6 +19,7 @@ const modules = [
   ["pxvm", "pxvm.js"],
   ["header", "header.js"],
   ["history", "history.js"],
+  ["pxwasm", "pxwasm.js"],
 ];
 const embedded = [
   "refund_bad.pv",
@@ -26,12 +27,17 @@ const embedded = [
   "refund_v2.pv",
   "refund_history_1000.jsonl",
 ];
+const extraText = [
+  ["wasm.px", path.join(root, "native", "boot", "wasm.px")],
+  ["curve.px", path.join(root, "scalar", "curve.px")],
+];
 
 const files = {};
 for (const name of embedded) {
   const p = path.join(root, "examples", "provum", name);
   files["/playground/" + name] = read(p);
 }
+for (const [name, p] of extraText) files["/playground/" + name] = read(p);
 
 function safeJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -43,11 +49,11 @@ const moduleSrc = modules.map(([name, file]) => {
 }).join("\n");
 
 const runtime = read(path.join(srcDir, "runtime.js"));
-const app = read(path.join(srcDir, "app.js"));
+const app = read(path.join(srcDir, "app.js")) + "\n" + read(path.join(srcDir, "step2.js"));
 const css = read(path.join(srcDir, "style.css"));
 let html = read(path.join(srcDir, "index.template.html"));
 
-const banner = "<!-- Provum Playground Step 1. Built by build-playground.js. Offline, zero external requests. -->\n";
+const banner = "<!-- Provum Playground Step 2. Built by build-playground.js. Offline, zero external requests. -->\n";
 const runtimeBlock = "globalThis.__PROVUM_FILES__ = " + safeJson(files) + ";\n" + runtime + "\n" + moduleSrc;
 
 html = html.replace("/*PROVUM_CSS*/", () => css);

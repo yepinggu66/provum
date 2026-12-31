@@ -25,7 +25,7 @@ ok(html.includes("Seal &amp; Audit") && html.includes("Wasm &amp; Self-Host"), "
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 ok(scripts.length === 2, "bundle contains runtime and app scripts");
 
-const context = { console, TextEncoder, TextDecoder, performance, setTimeout, clearTimeout };
+const context = { console, TextEncoder, TextDecoder, performance, setTimeout, clearTimeout, crypto, WebAssembly, btoa, atob };
 context.globalThis = context;
 vm.createContext(context);
 for (const s of scripts) vm.runInContext(s, context, { timeout: 30000 });
@@ -81,4 +81,40 @@ ok(vd.diff.samples.length > 0 && vd.diff.samples[0].id, "diff includes sample ch
 const badVd = pg.verifyDiff(bad, "refund_bad.pv");
 ok(badVd.verify.ok === false && badVd.verify.diagnostics.some(d => d.code === "E_CAP_UNDECLARED"), "verify refuses refund_bad.pv with E_CAP_UNDECLARED");
 
-console.log("Playground tests passed", passed);
+ok(html.includes("4. Seal &amp; Audit") && html.includes("5. Wasm &amp; Self-Host"), "guided steps 4 and 5 are present");
+ok(!/data-tab="seal" disabled/.test(html) && !/data-tab="wasm" disabled/.test(html), "Seal & Audit and Wasm & Self-Host tabs are enabled");
+ok(html.includes("Scalar Kernel Subset (single numeric argument, zero host imports — not full business rules)"), "scalar Wasm subset is labeled honestly");
+ok(typeof pg.seal === "function" && typeof pg.auditCurrent === "function" && typeof pg.compileAndRunWasm === "function", "Step 2 playground API is available");
+
+(async () => {
+  const refused = await pg.seal(bad, "refund_bad.pv");
+  ok(refused.ok === false && refused.code === "E_SEAL_CHECK_FAILED", "Approve & Seal refuses refund_bad.pv after Check fails");
+
+  const sealed = await pg.seal(v2, "refund_v2.pv");
+  ok(sealed.ok === true && sealed.sealed === true, "Approve & Seal signs refund_v2.pv");
+  ok(sealed.bytecode_bytes === 1938, "sealed bytecode is 1,938 bytes");
+  ok(sealed.bytecode_sha256 === "4c5d382dc1fffcca48c6e83b150787ca7fb8ceb50c11756aee43da386d5cf065", "sealed bytecode SHA-256 is 4c5d382d…5cf065");
+  ok(sealed.receipt.format === "PROVUM-RECEIPT-1" && sealed.receipt.signature_alg === "ed25519" && typeof sealed.receipt.signature === "string", "receipt is PROVUM-RECEIPT-1 signed with Ed25519");
+  ok(sealed.fingerprint === sealed.receipt.signer_pubkey_sha256 && /^[0-9a-f]{64}$/.test(sealed.fingerprint), "public key fingerprint is recorded");
+  ok(sealed.gates.check && sealed.gates.verify && sealed.gates.diff, "seal ran Check, Verify and Diff gates");
+
+  const audit = await pg.auditCurrent();
+  ok(audit.ok === true && audit.code === "AUDIT PASS", "Audit Receipt returns AUDIT PASS");
+  ok(audit.checks.signature && audit.checks.bytecode_hash && audit.checks.dataset_hash && audit.checks.verify_replay && audit.checks.diff_replay, "audit verified signature, hashes and 1,000-record replay");
+
+  const badReceipt = await pg.testModifiedReceipt();
+  ok(badReceipt.ok === false && badReceipt.code === "E_AUDIT_BAD_SIGNATURE", "modified receipt fails with E_AUDIT_BAD_SIGNATURE");
+
+  const badPvb = await pg.testModifiedBytecode();
+  ok(badPvb.ok === false && badPvb.code === "E_AUDIT_HASH_MISMATCH", "modified bytecode fails with E_AUDIT_HASH_MISMATCH");
+
+  const restored = await pg.restoreValidReceipt();
+  ok(restored.ok === true && restored.code === "AUDIT PASS", "Restore Valid Receipt returns AUDIT PASS");
+
+  const wasm = await pg.compileAndRunWasm([-10, 0, 10]);
+  ok(wasm.bytes === 407, "live Wasm module is 407 bytes");
+  ok(wasm.imports === 0, "Wasm module has zero host imports");
+  ok(JSON.stringify(wasm.outputs) === JSON.stringify([4.125, 1.625, 4.125]), "Wasm kernel returns 4.125, 1.625, 4.125");
+
+  console.log("Playground tests passed", passed);
+})().catch(err => { console.error(err); process.exit(1); });
