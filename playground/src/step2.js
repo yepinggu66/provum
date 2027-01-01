@@ -399,28 +399,28 @@
     if (!result.ok) {
       const diags = (result.check && result.check.diagnostics) || result.diagnostics || [];
       $("seal-result").innerHTML =
-        '<div class="card"><span class="badge bad">REFUSED</span> <strong>' + esc(result.code || "FAIL") + "</strong><div>" + esc(result.message || "") + "</div></div>" +
-        (diags.length ? '<pre class="json">' + esc(JSON.stringify(diags, null, 2)) + "</pre>" : "");
+        '<div class="card"><span translate="no" class="badge bad notranslate">REFUSED</span> <strong>' + esc(result.code || "FAIL") + "</strong><div>" + esc(result.message || "") + "</div></div>" +
+        (diags.length ? '<pre translate="no" class="json notranslate">' + esc(JSON.stringify(diags, null, 2)) + "</pre>" : "");
       return;
     }
     const r = result.receipt;
     $("seal-result").innerHTML =
-      '<div class="card"><span class="badge ok">SEALED</span> <strong>PROVUM-RECEIPT-1</strong> · Ed25519 · ' + esc(result.bytecode_bytes) + " byte .pvb" +
-      '<div class="hash">public key fingerprint<br>' + esc(result.fingerprint) + "</div>" +
-      '<div class="hash">bytecode SHA-256<br>' + esc(result.bytecode_sha256) + "</div>" +
+      '<div class="card"><span translate="no" class="badge ok notranslate">SEALED</span> <strong>PROVUM-RECEIPT-1</strong> · Ed25519 · ' + esc(result.bytecode_bytes) + " byte .pvb" +
+      '<div translate="no" class="hash notranslate">public key fingerprint<br>' + esc(result.fingerprint) + "</div>" +
+      '<div translate="no" class="hash notranslate">bytecode SHA-256<br>' + esc(result.bytecode_sha256) + "</div>" +
       '<div class="note">Gates: Check PASS · Verify PASS · Diff OK. Signed payload is PROVUM-RECEIPT-1 plus canonical JSON.</div></div>' +
-      '<pre class="json" id="receipt-json">' + esc(JSON.stringify(r, null, 2)) + "</pre>";
+      '<pre translate="no" class="json notranslate" id="receipt-json">' + esc(JSON.stringify(r, null, 2)) + "</pre>";
   }
 
   function renderAudit(result, title) {
     const pass = result.ok;
     const label = pass ? "AUDIT PASS" : ("FAIL: " + (result.code || "E_AUDIT"));
     $("seal-result").innerHTML =
-      '<div class="card"><span class="badge ' + (pass ? "ok" : "bad") + '">' + esc(label) + "</span> <strong>" + esc(title || "Audit Receipt") + "</strong>" +
+      '<div class="card"><span translate="no" class="badge  notranslate ' + (pass ? "ok" : "bad") + '">' + esc(label) + "</span> <strong>" + esc(title || "Audit Receipt") + "</strong>" +
       "<div>" + esc(result.message || (pass ? "Signature, bytecode hash, dataset hash and 1,000-record replay all match." : "")) + "</div>" +
       (result.altered ? '<div class="note">Verification test alteration: ' + esc(JSON.stringify(result.altered)) + "</div>" : "") +
       "</div>" +
-      '<pre class="json">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
+      '<pre translate="no" class="json notranslate">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
   }
 
   async function runSeal() {
@@ -458,15 +458,15 @@
   function renderWasmHome() {
     $("panel-wasm").innerHTML =
       '<div class="card"><strong>Self-hosting</strong>' +
-      "<div>523-line <span class=\"hash\">native/boot/compiler.px</span></div>" +
+      "<div>523-line <span translate=\"no\" class=\"hash notranslate\">native/boot/compiler.px</span></div>" +
       "<div>3-generation identical bytecode: 60,032 bytes</div>" +
-      '<div class="hash">SHA-256 f3874d0abba3db62afbef67ba8f635584b2d8e74b9752db7db39ae4b31aff992</div>' +
+      '<div translate="no" class="hash notranslate">SHA-256 f3874d0abba3db62afbef67ba8f635584b2d8e74b9752db7db39ae4b31aff992</div>' +
       "<div>127 cross-engine parity tests</div>" +
       "<div>Zero third-party dependencies</div></div>" +
       '<div class="card"><strong>Scalar Kernel Subset (single numeric argument, zero host imports — not full business rules)</strong>' +
       '<div class="note">Compiles the embedded scalar kernel with the real Provum JS Wasm emitter.</div>' +
       '<label class="note" for="wasm-inputs">Numeric inputs</label> ' +
-      '<input id="wasm-inputs" value="-10, 0, 10" spellcheck="false">' +
+      '<input translate="no" class="notranslate" id="wasm-inputs" value="-10, 0, 10" spellcheck="false">' +
       ' <button type="button" class="btn primary" id="btn-wasm">Compile &amp; Run Wasm</button>' +
       '<div id="wasm-result"></div></div>';
     $("btn-wasm").addEventListener("click", () => runWasm());
@@ -480,14 +480,14 @@
     try {
       const out = await compileAndRunWasm(inputs);
       $("wasm-result").innerHTML =
-        '<div class="row" style="margin-top:8px"><span class="badge ok">WASM OK</span><span>' + esc(out.bytes) + " bytes · imports " + esc(out.imports) + "</span></div>" +
-        '<div class="hash">SHA-256 ' + esc(out.sha256) + "</div>" +
-        "<table><thead><tr><th>input</th><th>kernel(x)</th></tr></thead><tbody>" +
+        '<div class="row" style="margin-top:8px"><span translate="no" class="badge ok notranslate">WASM OK</span><span>' + esc(out.bytes) + " bytes · imports " + esc(out.imports) + "</span></div>" +
+        '<div translate="no" class="hash notranslate">SHA-256 ' + esc(out.sha256) + "</div>" +
+        "<table translate=\"no\" class=\"notranslate\"><thead><tr><th>input</th><th>kernel(x)</th></tr></thead><tbody>" +
         out.inputs.map((x, i) => "<tr><td>" + esc(x) + "</td><td>" + esc(out.outputs[i]) + "</td></tr>").join("") +
         "</tbody></table>";
       return out;
     } catch (e) {
-      $("wasm-result").innerHTML = '<div class="card"><span class="badge bad">FAIL</span> ' + esc(e.message) + "</div>";
+      $("wasm-result").innerHTML = '<div class="card"><span translate="no" class="badge bad notranslate">FAIL</span> ' + esc(e.message) + "</div>";
       throw e;
     }
   }

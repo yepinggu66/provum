@@ -18,7 +18,8 @@ ok(!/<script[^>]+src=/i.test(html), "no external script tags");
 ok(!/<link[^>]+href=/i.test(html), "no external stylesheet links");
 ok(!/https?:\/\//i.test(html), "no http(s) URLs in the bundle");
 ok(html.includes("The deterministic, verifiable, signable language for AI-generated logic"), "tagline is present");
-ok(html.includes("1. Check") && html.includes("2. Apply Preset Fix (demo)") && html.includes("3. Verify &amp; Diff (1,000)"), "quick step buttons are present");
+const plainSteps = html.replace(/<span translate="no" class="step-no notranslate">([0-5]\.|60s)<\/span>/g, "$1");
+ok(plainSteps.includes("1. Check") && plainSteps.includes("2. Apply Preset Fix (demo)") && plainSteps.includes("3. Verify &amp; Diff (1,000)"), "quick step buttons are present");
 ok(html.includes("Apply Preset Fix (demo)"), "preset fix is labeled as a demo");
 ok(html.includes("Seal &amp; Audit") && html.includes("Wasm &amp; Self-Host"), "tab bar is ready for Step 2 tabs");
 
@@ -46,6 +47,12 @@ const bad = pg.presets["refund_bad.pv"];
 const v1 = pg.presets["refund_v1.pv"];
 const v2 = pg.presets["refund_v2.pv"];
 ok(bad.includes('input("customer.email")'), "refund_bad.pv is embedded");
+const eq = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+ok(eq(pg.headerPills(v2).used, ["refund.history"]), "footer includes verify/diff inputs without requiring Check");
+ok(eq(pg.headerPills(bad).used, ["refund.history", "customer.email"]), "footer reports body inputs including undeclared input");
+ok(eq(pg.headerPills(v2 + '\nlet extra = input("customer.email")\n').used, ["refund.history", "customer.email"]), "footer updates for edited inputs");
+ok(eq(pg.headerPills('print("hello")').used, []), "footer clears used inputs when source uses none");
+
 ok(fs.readFileSync(path.join(root, "examples/provum/refund_history_1000.jsonl"), "utf8").split(/\n/).filter(Boolean).length === 1000, "source dataset has 1000 records");
 
 const badCheck = pg.check(bad, "examples/provum/refund_bad.pv");
@@ -81,7 +88,7 @@ ok(vd.diff.samples.length > 0 && vd.diff.samples[0].id, "diff includes sample ch
 const badVd = pg.verifyDiff(bad, "refund_bad.pv");
 ok(badVd.verify.ok === false && badVd.verify.diagnostics.some(d => d.code === "E_CAP_UNDECLARED"), "verify refuses refund_bad.pv with E_CAP_UNDECLARED");
 
-ok(html.includes("4. Seal &amp; Audit") && html.includes("5. Wasm &amp; Self-Host"), "guided steps 4 and 5 are present");
+ok(plainSteps.includes("4. Seal &amp; Audit") && plainSteps.includes("5. Wasm &amp; Self-Host"), "guided steps 4 and 5 are present");
 ok(!/data-tab="seal" disabled/.test(html) && !/data-tab="wasm" disabled/.test(html), "Seal & Audit and Wasm & Self-Host tabs are enabled");
 ok(html.includes("Scalar Kernel Subset (single numeric argument, zero host imports — not full business rules)"), "scalar Wasm subset is labeled honestly");
 ok(typeof pg.seal === "function" && typeof pg.auditCurrent === "function" && typeof pg.compileAndRunWasm === "function", "Step 2 playground API is available");

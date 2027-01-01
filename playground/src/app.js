@@ -88,6 +88,10 @@
       declared = c.declared;
       used = c.used;
     } catch (e) { /* keep declared names from the header */ }
+    for (const directive of [header.verify, header.diff]) {
+      if (directive && directive.input) used.push(directive.input);
+    }
+    used = [...new Set(used)];
     return {
       declared,
       used,
@@ -209,7 +213,7 @@
   }
   function renderEditorChrome() {
     const lines = code.value.split("\n");
-    gutter.innerHTML = lines.map((_, i) => '<div class="' + (errorLine === i + 1 ? "bad" : "") + '">' + (i + 1) + "</div>").join("");
+    gutter.innerHTML = lines.map((_, i) => '<div translate="no" class="' + (errorLine === i + 1 ? "bad " : "") + 'notranslate">' + (i + 1) + "</div>").join("");
     hl.innerHTML = lines.map((line, i) => {
       const text = esc(line) || " ";
       return errorLine === i + 1 ? '<span class="badline">' + text + "</span>" : text;
@@ -220,10 +224,10 @@
     const p = headerPills(code.value);
     const undeclared = p.used.filter(u => !p.declared.includes(u));
     const pills = [];
-    pills.push('<span class="pill ' + (p.declared.length ? "ok" : "warn") + '">allow: ' + esc(p.declared.join(", ") || "none") + "</span>");
-    pills.push('<span class="pill">used: ' + esc(p.used.join(", ") || "none") + "</span>");
-    if (undeclared.length) pills.push('<span class="pill bad">undeclared: ' + esc(undeclared.join(", ")) + "</span>");
-    pills.push('<span class="pill ' + (p.steps ? "ok" : "warn") + '">budget steps: ' + esc(p.steps == null ? "default 500000" : p.steps) + "</span>");
+    pills.push('<span translate="no" class="pill  notranslate ' + (p.declared.length ? "ok" : "warn") + '">allow: ' + esc(p.declared.join(", ") || "none") + "</span>");
+    pills.push('<span translate="no" class="pill notranslate">used: ' + esc(p.used.join(", ") || "none") + "</span>");
+    if (undeclared.length) pills.push('<span translate="no" class="pill bad notranslate">undeclared: ' + esc(undeclared.join(", ")) + "</span>");
+    pills.push('<span translate="no" class="pill  notranslate ' + (p.steps ? "ok" : "warn") + '">budget steps: ' + esc(p.steps == null ? "default 500000" : p.steps) + "</span>");
     $("pills").innerHTML = pills.join("");
   }
   function setFile(name, source) {
@@ -235,6 +239,7 @@
     renderEditorChrome();
     renderPills();
   }
+  api.loadEditorFile = setFile;
   function showTab(name) {
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
     ["impact", "diag", "vd", "seal", "wasm"].forEach(id => {
@@ -243,7 +248,7 @@
     });
   }
   function diagCard(d) {
-    return '<div class="card"><div class="row"><span class="badge ' + (d.severity === "error" ? "bad" : "") + '">' + esc(d.severity) + '</span><strong>' + esc(d.code) + '</strong><span class="muted">line ' + esc(d.line ?? "?") + ":" + esc(d.col ?? "?") + '</span></div><div>' + esc(d.message) + '</div><div class="note">fix_hint: ' + esc(d.fix_hint || d.hint || "") + "</div></div>";
+    return '<div class="card"><div class="row"><span translate="no" class="badge  notranslate ' + (d.severity === "error" ? "bad" : "") + '">' + esc(d.severity) + '</span><strong>' + esc(d.code) + '</strong><span class="muted">line ' + esc(d.line ?? "?") + ":" + esc(d.col ?? "?") + '</span></div><div>' + esc(d.message) + '</div><div class="note">fix_hint: ' + esc(d.fix_hint || d.hint || "") + "</div></div>";
   }
   function runCheck() {
     const result = check(code.value, currentFile);
@@ -254,10 +259,10 @@
     showTab("diag");
     const offerFix = !result.ok && currentFile !== PRESET_FIX;
     $("panel-diag").innerHTML =
-      '<div class="row"><span class="badge ' + (result.ok ? "ok" : "bad") + '">' + (result.ok ? "PASS" : "FAIL") + '</span><strong>PROVUM-DIAG-1</strong><span class="muted">' + esc(currentFile) + " · real JS check</span></div>" +
+      '<div class="row"><span translate="no" class="badge  notranslate ' + (result.ok ? "ok" : "bad") + '">' + (result.ok ? "PASS" : "FAIL") + '</span><strong>PROVUM-DIAG-1</strong><span class="muted">' + esc(currentFile) + " · real JS check</span></div>" +
       (result.diagnostics.length ? result.diagnostics.map(diagCard).join("") : '<div class="card">No diagnostics. Capabilities and syntax are accepted.</div>') +
       (offerFix ? '<div class="fix"><button type="button" class="btn primary" id="inline-fix">Apply Preset Fix (demo)</button><div class="note">Preset demo fix: loads the prepared refund_v2.pv example. It is not generated live by a model.</div></div>' : "") +
-      '<pre class="json" id="diag-json">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
+      '<pre translate="no" class="json notranslate" id="diag-json">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
     const btn = $("inline-fix");
     if (btn) btn.addEventListener("click", applyFix);
     return result;
@@ -280,13 +285,13 @@
     const wall = performance.now() - t0;
     const v = out.verify, d = out.diff;
     if (!v || v.format !== "PROVUM-VERIFY-1" || v.total == null) {
-      $("panel-vd").innerHTML = '<div class="card"><span class="badge bad">FAIL</span> Verify &amp; Diff could not run on ' + esc(currentFile) + '.</div><pre class="json">' + esc(JSON.stringify(out, null, 2)) + "</pre>";
+      $("panel-vd").innerHTML = '<div class="card"><span translate="no" class="badge bad notranslate">FAIL</span> Verify &amp; Diff could not run on ' + esc(currentFile) + '.</div><pre translate="no" class="json notranslate">' + esc(JSON.stringify(out, null, 2)) + "</pre>";
       return out;
     }
     const rate = Number(v.pass_rate) || 0;
     const samples = (d.samples || []).map(s => "<tr><td>" + esc(s.id) + "</td><td>" + esc(s.change) + "</td><td>" + esc(s.old) + "</td><td>" + esc(s.new) + "</td><td>" + esc(JSON.stringify(s.fields)) + "</td></tr>").join("");
     $("panel-vd").innerHTML =
-      '<div class="row"><span class="badge ' + (v.ok ? "ok" : "bad") + '">' + (v.ok ? "VERIFY PASS" : "VERIFY FAIL") + '</span><span class="badge ' + (d.ok ? "ok" : "bad") + '">' + (d.ok ? "DIFF OK" : "DIFF FAIL") + '</span><span class="muted">' + esc(currentFile) + " vs " + esc(d.baseline || BASELINE) + " · " + esc(v.total) + " embedded records · " + fmtMs(wall) + " wall</span></div>" +
+      '<div class="row"><span translate="no" class="badge  notranslate ' + (v.ok ? "ok" : "bad") + '">' + (v.ok ? "VERIFY PASS" : "VERIFY FAIL") + '</span><span translate="no" class="badge  notranslate ' + (d.ok ? "ok" : "bad") + '">' + (d.ok ? "DIFF OK" : "DIFF FAIL") + '</span><span class="muted">' + esc(currentFile) + " vs " + esc(d.baseline || BASELINE) + " · " + esc(v.total) + " embedded records · " + fmtMs(wall) + " wall</span></div>" +
       '<div class="card"><div class="row"><strong>Pass rate</strong><span>' + esc(v.passed) + " / " + esc(v.total) + " = " + rate.toFixed(2) + '%</span><span class="muted">required ' + (v.required_pass_rate == null ? "none" : ">= " + v.required_pass_rate + "%") + "</span></div><div class=\"bar\"><i style=\"width:" + Math.max(0, Math.min(100, rate)) + '%"></i></div><div class="note">verify ' + fmtMs(v.elapsed_ms) + " · diff " + fmtMs(d.elapsed_ms) + " · max steps used " + esc(v.max_steps_used) + " / " + esc((v.budget && v.budget.steps) || 200000) + "</div></div>" +
       '<div class="kpis">' +
         '<div class="kpi"><b>' + esc(d.unchanged) + '</b><span>Unchanged</span></div>' +
@@ -294,15 +299,16 @@
         '<div class="kpi"><b>' + esc(d.looser) + '</b><span>Looser</span></div>' +
         '<div class="kpi"><b>' + esc(d.to_manual_review) + '</b><span>To Manual Review</span></div>' +
       "</div>" +
-      '<div class="card hash"><div>baseline bytecode SHA-256<br>' + esc(d.baseline_sha256 || "") + '</div><div style="margin-top:6px">candidate bytecode SHA-256<br>' + esc(d.candidate_sha256 || "") + "</div>" +
+      '<div translate="no" class="card hash notranslate"><div>baseline bytecode SHA-256<br>' + esc(d.baseline_sha256 || "") + '</div><div style="margin-top:6px">candidate bytecode SHA-256<br>' + esc(d.candidate_sha256 || "") + "</div>" +
       (d.other_change ? '<div class="note">other_change: ' + esc(d.other_change) + " · errors: " + esc(d.errors) + "</div>" : "") + "</div>" +
-      '<div class="card"><strong>Sample changed decisions</strong><table><thead><tr><th>id</th><th>change</th><th>baseline</th><th>candidate</th><th>fields</th></tr></thead><tbody>' + (samples || '<tr><td colspan="5">No changed decisions in the sample.</td></tr>') + "</tbody></table></div>" +
-      '<pre class="json">' + esc(JSON.stringify({ verify: v, diff: d }, null, 2)) + "</pre>";
+      '<div class="card"><strong>Sample changed decisions</strong><table translate="no" class="notranslate"><thead><tr><th>id</th><th>change</th><th>baseline</th><th>candidate</th><th>fields</th></tr></thead><tbody>' + (samples || '<tr><td colspan="5">No changed decisions in the sample.</td></tr>') + "</tbody></table></div>" +
+      '<pre translate="no" class="json notranslate">' + esc(JSON.stringify({ verify: v, diff: d }, null, 2)) + "</pre>";
     return out;
   }
 
   code.addEventListener("input", () => { errorLine = null; currentFile = currentFile; $("file-name").textContent = currentFile + (code.value !== presetSafe(currentFile) ? " · edited" : ""); renderEditorChrome(); renderPills(); });
   function presetSafe(name) { try { return preset(name); } catch (e) { return null; } }
+  code.addEventListener("change", renderPills);
   code.addEventListener("scroll", syncScroll);
   $("step-check").addEventListener("click", runCheck);
   $("step-fix").addEventListener("click", applyFix);
@@ -319,6 +325,8 @@
     report.fix = applyFix();
     report.vd = runVD();
     const pre = document.createElement("pre");
+    pre.setAttribute("translate", "no");
+    pre.className = "notranslate";
     pre.id = "autotest";
     pre.textContent = JSON.stringify(report);
     document.body.appendChild(pre);

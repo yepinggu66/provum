@@ -126,8 +126,8 @@
         const panelDiag = document.getElementById("panel-diag");
         if (panelDiag) {
           panelDiag.innerHTML =
-            '<div class="card"><span class="badge">AI CANDIDATE</span> <strong>refund_bad.pv loaded</strong>' +
-            '<div class="note" style="margin-top:6px">Look at line 11 in the editor: the AI-generated rule calls <code>input("customer.email")</code> without declaring it in the capability header.</div></div>';
+            '<div class="card"><span translate="no" class="badge notranslate">AI CANDIDATE</span> <strong>refund_bad.pv loaded</strong>' +
+            '<div class="note" style="margin-top:6px">Look at line 11 in the editor: the AI-generated rule calls <code translate="no" class="notranslate">input("customer.email")</code> without declaring it in the capability header.</div></div>';
         }
         break;
       }
@@ -207,13 +207,13 @@
     bar.innerHTML =
       '<div class="story-main">' +
         '<div class="story-meta">' +
-          '<span class="story-pill">Act ' + (idx + 1) + ' / ' + ACTS.length + ' · ' + act.window + '</span>' +
+          '<span translate="no" class="story-pill notranslate">Act ' + (idx + 1) + ' / ' + ACTS.length + ' · ' + act.window + '</span>' +
           '<strong>' + act.title + '</strong>' +
           '<span class="story-cap">' + act.caption + '</span>' +
         '</div>' +
         '<div class="story-actions">' +
           '<button type="button" class="btn" id="st-prev"' + (idx === 0 ? " disabled" : "") + '>Prev</button>' +
-          '<button type="button" class="btn primary" id="st-toggle">' + (playing ? "Pause" : (idx === ACTS.length - 1 ? "Replay 60s" : "Resume")) + '</button>' +
+          '<button type="button" class="btn primary" id="st-toggle">' + (playing ? "Pause" : (idx === ACTS.length - 1 ? "Replay <span translate=\"no\" class=\"notranslate\">60s</span>" : "Resume")) + '</button>' +
           '<button type="button" class="btn" id="st-next"' + (idx === ACTS.length - 1 ? " disabled" : "") + '>Next</button>' +
           '<button type="button" class="btn" id="st-close" title="Close story bar">×</button>' +
         '</div>' +

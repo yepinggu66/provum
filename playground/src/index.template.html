@@ -10,38 +10,38 @@
 <div id="app">
   <header class="top">
     <div class="brand">
-      <h1><span>Provum</span> V2.1</h1>
+      <h1 translate="no" class="notranslate"><span>Provum</span> V2.1</h1>
       <div class="tag">AI writes. Provum verifies. You decide. · The deterministic, verifiable, signable language for AI-generated logic</div>
     </div>
     <div class="steps">
-      <button type="button" id="step-story" class="story-btn">&#9654; 60s Story</button>
-      <button type="button" id="step-impact" class="primary">0. Impact Preview</button>
-      <button type="button" id="step-check">1. Check</button>
-      <button type="button" id="step-fix">2. Apply Preset Fix (demo)</button>
-      <button type="button" id="step-vd">3. Verify &amp; Diff (1,000)</button>
-      <button type="button" id="step-seal">4. Seal &amp; Audit</button>
-      <button type="button" id="step-wasm">5. Wasm &amp; Self-Host</button>
+      <button type="button" id="step-story" class="story-btn">&#9654; <span translate="no" class="step-no notranslate">60s</span> Story</button>
+      <button type="button" id="step-impact" class="primary"><span translate="no" class="step-no notranslate">0.</span> Impact Preview</button>
+      <button type="button" id="step-check"><span translate="no" class="step-no notranslate">1.</span> Check</button>
+      <button type="button" id="step-fix"><span translate="no" class="step-no notranslate">2.</span> Apply Preset Fix (demo)</button>
+      <button type="button" id="step-vd"><span translate="no" class="step-no notranslate">3.</span> Verify &amp; Diff (1,000)</button>
+      <button type="button" id="step-seal"><span translate="no" class="step-no notranslate">4.</span> Seal &amp; Audit</button>
+      <button type="button" id="step-wasm"><span translate="no" class="step-no notranslate">5.</span> Wasm &amp; Self-Host</button>
     </div>
   </header>
   <div id="story-bar" class="story-bar" hidden></div>
   <main class="layout">
     <section class="pane">
       <div class="pane-h">
-        <span class="name" id="file-name">refund_bad.pv</span>
-        <div class="presets" id="presets">
+        <span translate="no" class="name notranslate" id="file-name">refund_bad.pv</span>
+        <div translate="no" class="presets notranslate" id="presets">
           <button type="button" data-file="refund_bad.pv">refund_bad.pv</button>
           <button type="button" data-file="refund_v2.pv">refund_v2.pv</button>
           <button type="button" data-file="refund_v1.pv">refund_v1.pv</button>
         </div>
       </div>
-      <div class="editor">
-        <div class="gutter" id="gutter"></div>
+      <div translate="no" class="editor notranslate">
+        <div translate="no" class="gutter notranslate" id="gutter"></div>
         <div class="stack">
-          <pre class="hl" id="hl" aria-hidden="true"></pre>
-          <textarea class="code" id="code" spellcheck="false" aria-label="Provum source editor"></textarea>
+          <pre translate="no" class="hl notranslate" id="hl" aria-hidden="true"></pre>
+          <textarea translate="no" class="code notranslate" id="code" spellcheck="false" aria-label="Provum source editor"></textarea>
         </div>
       </div>
-      <div class="pills" id="pills"></div>
+      <div translate="no" class="pills notranslate" id="pills"></div>
     </section>
     <section class="pane">
       <div class="tabs" id="tabs">

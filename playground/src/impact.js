@@ -256,13 +256,13 @@
       "<div class='card'><b>" + fmtMoney(f.looser_payout_usd) + "</b><span>Looser (Extra Payout)</span></div>" +
       "<div class='card'><b>" + fmtMoney(f.manual_review_usd) + "</b><span>Routed to Manual Review</span></div>" +
       "</div>" +
-      "<div class='card'><h3>Capability Audit</h3><p>Declared: <code>" + esc((rep.capabilities.candidateDeclared || []).join(", ") || "none") +
-      "</code> | Undeclared Blocked: <code>" + esc((rep.capabilities.undeclaredUsed || []).join(", ") || "none") + "</code></p>" +
-      "<p>Candidate Bytecode SHA-256: <code>" + esc(rep.hashes && rep.hashes.candidate_bytecode_sha256) + "</code><br>" +
-      "Dataset SHA-256: <code>" + esc(rep.hashes && rep.hashes.dataset_sha256) + "</code></p></div>" +
+      "<div class='card'><h3>Capability Audit</h3><p>Declared: <code translate=\"no\" class=\"notranslate\">" + esc((rep.capabilities.candidateDeclared || []).join(", ") || "none") +
+      "</code> | Undeclared Blocked: <code translate=\"no\" class=\"notranslate\">" + esc((rep.capabilities.undeclaredUsed || []).join(", ") || "none") + "</code></p>" +
+      "<p>Candidate Bytecode SHA-256: <code translate=\"no\" class=\"notranslate\">" + esc(rep.hashes && rep.hashes.candidate_bytecode_sha256) + "</code><br>" +
+      "Dataset SHA-256: <code translate=\"no\" class=\"notranslate\">" + esc(rep.hashes && rep.hashes.dataset_sha256) + "</code></p></div>" +
       "<h3>Changed Decision Breakdown</h3><p>Unchanged: " + esc(c.unchanged) + " | To Manual Review: " + esc(c.to_manual_review) +
       " | Looser: " + esc(c.looser) + " | Stricter: " + esc(c.stricter) + " | Other: " + esc(c.other_change) + "</p>" +
-      "<table><thead><tr><th>Order</th><th>Amount</th><th>Age</th><th>Baseline (v1)</th><th>Candidate</th><th>Impact</th></tr></thead><tbody>" +
+      "<table translate=\"no\" class=\"notranslate\"><thead><tr><th>Order</th><th>Amount</th><th>Age</th><th>Baseline (v1)</th><th>Candidate</th><th>Impact</th></tr></thead><tbody>" +
       rows + "</tbody></table></body></html>";
   }
 
@@ -315,21 +315,21 @@
     const cap = rep.capabilities;
     let capHtml = "";
     if (cap.undeclaredUsed.length > 0 || rep.blocked) {
-      capHtml = '<div class="impact-banner bad"><b>BLOCKED BEFORE EXECUTION</b> · Undeclared sensitive capability detected: <code>' +
+      capHtml = '<div class="impact-banner bad"><b>BLOCKED BEFORE EXECUTION</b> · Undeclared sensitive capability detected: <code translate="no" class="notranslate">' +
         esc(cap.undeclaredUsed.join(", ") || "syntax/policy error") + "</code> (" +
         esc((rep.diagnostics && rep.diagnostics[0] && rep.diagnostics[0].code) || "E_CAP_UNDECLARED") + ")</div>";
     } else if (cap.addedDeclared.length > 0) {
-      capHtml = '<div class="impact-banner warn"><b>PRIVILEGE EXPANSION</b> · Candidate requests new capability vs v1 baseline: <code>+' +
+      capHtml = '<div class="impact-banner warn"><b>PRIVILEGE EXPANSION</b> · Candidate requests new capability vs v1 baseline: <code translate="no" class="notranslate">+' +
         esc(cap.addedDeclared.join(", ")) + "</code></div>";
     } else {
-      capHtml = '<div class="impact-banner ok"><b>CAPABILITY SAFE</b> · Zero privilege expansion vs v1 baseline (<code>' +
+      capHtml = '<div class="impact-banner ok"><b>CAPABILITY SAFE</b> · Zero privilege expansion vs v1 baseline (<code translate="no" class="notranslate">' +
         esc(cap.candidateDeclared.join(", ") || "none") + "</code> only)</div>";
     }
 
     let bodyHtml = "";
     if (rep.blocked) {
       const d = (rep.diagnostics || [])[0] || {};
-      bodyHtml = '<div class="card"><div class="row"><span class="badge bad">' + esc(d.code || "E_BLOCKED") +
+      bodyHtml = '<div class="card"><div class="row"><span translate="no" class="badge bad notranslate">' + esc(d.code || "E_BLOCKED") +
         '</span><b>Execution Refused</b></div><p>' + esc(d.message || "Static capability check failed.") +
         '</p><p class="note">Fix hint: ' + esc(d.hint || "Remove unauthorized input() call.") + "</p>" +
         '<button type="button" class="btn primary" id="imp-remove-leak">Remove Unauthorized PII Access &amp; Re-verify</button></div>';
@@ -341,7 +341,7 @@
       const filtered = (rep.samples || []).filter(r => activeFilter === "all" || r.kind === activeFilter);
       const rows = filtered.slice(0, 18).map(r =>
         "<tr><td>" + esc(r.id) + "</td><td>" + fmtMoney(r.amount) + "</td><td>" + esc(r.days) + "d</td>" +
-        "<td>" + esc(r.baseline) + "</td><td><b>" + esc(r.candidate) + '</b></td><td><span class="tag-k ' + esc(r.kind) + '">' + esc(r.kind) + "</span></td></tr>"
+        "<td>" + esc(r.baseline) + "</td><td><b>" + esc(r.candidate) + '</b></td><td><span translate="no" class="tag-k  notranslate ' + esc(r.kind) + '">' + esc(r.kind) + "</span></td></tr>"
       ).join("");
 
       bodyHtml =
@@ -381,10 +381,10 @@
               '<button type="button" class="btn" id="imp-dl-html">Download HTML Report</button>' +
             '</div>' +
           '</div>' +
-          '<table><thead><tr><th>ID</th><th>Amount</th><th>Age</th><th>v1 Baseline</th><th>Candidate</th><th>Shift</th></tr></thead><tbody>' +
+          '<table translate="no" class="notranslate"><thead><tr><th>ID</th><th>Amount</th><th>Age</th><th>v1 Baseline</th><th>Candidate</th><th>Shift</th></tr></thead><tbody>' +
           (rows || '<tr><td colspan="6" class="muted">No decisions flipped under this filter.</td></tr>') +
           '</tbody></table>' +
-          '<div class="note" style="margin-top:8px">Candidate Bytecode SHA-256: <span class="hash">' + esc(rep.hashes.candidate_bytecode_sha256) + '</span></div>' +
+          '<div class="note" style="margin-top:8px">Candidate Bytecode SHA-256: <span translate="no" class="hash notranslate">' + esc(rep.hashes.candidate_bytecode_sha256) + '</span></div>' +
         '</div>';
     }
 
@@ -392,12 +392,12 @@
       '<div class="card controls-card">' +
         '<div class="row" style="justify-content:space-between;margin-bottom:8px">' +
           '<b>V2.1 Impact Preview — Adjust Refund Thresholds Live (1,000 Historical Orders)</b>' +
-          '<label class="leak-toggle"><input type="checkbox" id="imp-leak"' + (cfg.leakEmail ? " checked" : "") + '> Simulate AI PII Leak (<code>customer.email</code>)</label>' +
+          '<label class="leak-toggle"><input type="checkbox" id="imp-leak"' + (cfg.leakEmail ? " checked" : "") + '> Simulate AI PII Leak (<code translate="no" class="notranslate">customer.email</code>)</label>' +
         '</div>' +
         '<div class="sliders">' +
-          '<label>Review Amount &gt; <b id="lbl-amt">$' + cfg.amountThreshold + '</b><input type="range" id="imp-amt" min="200" max="800" step="25" value="' + cfg.amountThreshold + '"></label>' +
-          '<label>Return Window &gt; <b id="lbl-days">' + cfg.daysWindow + ' days</b><input type="range" id="imp-days" min="7" max="60" step="1" value="' + cfg.daysWindow + '"></label>' +
-          '<label>Repeat Deny &gt;= <b id="lbl-prior">' + cfg.maxPrior + ' prior</b><input type="range" id="imp-prior" min="1" max="6" step="1" value="' + cfg.maxPrior + '"></label>' +
+          '<label>Review Amount &gt; <b translate="no" class="notranslate" id="lbl-amt">$' + cfg.amountThreshold + '</b><input type="range" id="imp-amt" min="200" max="800" step="25" value="' + cfg.amountThreshold + '"></label>' +
+          '<label>Return Window &gt; <b translate="no" class="notranslate" id="lbl-days">' + cfg.daysWindow + ' days</b><input type="range" id="imp-days" min="7" max="60" step="1" value="' + cfg.daysWindow + '"></label>' +
+          '<label>Repeat Deny &gt;= <b translate="no" class="notranslate" id="lbl-prior">' + cfg.maxPrior + ' prior</b><input type="range" id="imp-prior" min="1" max="6" step="1" value="' + cfg.maxPrior + '"></label>' +
         '</div>' +
         '<div class="row" style="margin-top:8px">' +
           '<label class="chk"><input type="checkbox" id="imp-cb"' + (cfg.chargebackReview ? " checked" : "") + '> Chargeback risk -&gt; Manual Review</label>' +
@@ -437,9 +437,7 @@
   if (stepImpact) {
     stepImpact.addEventListener("click", () => {
       if (codeEl.value.includes('input("customer.email")')) {
-        codeEl.value = textOf("refund_v2.pv");
-        if (fileEl) fileEl.textContent = "refund_v2.pv";
-        codeEl.dispatchEvent(new Event("input"));
+        api.loadEditorFile("refund_v2.pv", textOf("refund_v2.pv"));
       }
       setTab("impact");
       renderImpact();
@@ -456,9 +454,7 @@
 
   // Boot on Impact Preview with refund_v2.pv for immediate 60-second clarity
   setTimeout(() => {
-    codeEl.value = textOf("refund_v2.pv");
-    if (fileEl) fileEl.textContent = "refund_v2.pv";
-    codeEl.dispatchEvent(new Event("input"));
+    api.loadEditorFile("refund_v2.pv", textOf("refund_v2.pv"));
     setTab("impact");
     renderImpact();
   }, 0);

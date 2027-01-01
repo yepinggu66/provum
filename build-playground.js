@@ -49,7 +49,7 @@ const moduleSrc = modules.map(([name, file]) => {
 }).join("\n");
 
 const runtime = read(path.join(srcDir, "runtime.js"));
-const app = read(path.join(srcDir, "app.js")) + "\n" + read(path.join(srcDir, "step2.js")) + "\n" + read(path.join(srcDir, "impact.js")) + "\n" + read(path.join(srcDir, "story.js"));
+const app = read(path.join(srcDir, "app.js")) + "\n" + read(path.join(srcDir, "step2.js")) + "\n" + read(path.join(srcDir, "impact.js")) + "\n" + read(path.join(srcDir, "story.js")) + "\n" + read(path.join(srcDir, "translate.js"));
 const css = read(path.join(srcDir, "style.css"));
 let html = read(path.join(srcDir, "index.template.html"));
 
