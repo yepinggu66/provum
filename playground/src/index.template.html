@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Provum Playground</title>
+<title>Provum V2.1 — Impact Preview Playground</title>
 <style>/*PROVUM_CSS*/</style>
 </head>
 <body>
 <div id="app">
   <header class="top">
     <div class="brand">
-      <h1><span>Provum</span></h1>
-      <div class="tag">The deterministic, verifiable, signable language for AI-generated logic</div>
+      <h1><span>Provum</span> V2.1</h1>
+      <div class="tag">AI writes. Provum verifies. You decide. · The deterministic, verifiable, signable language for AI-generated logic</div>
     </div>
     <div class="steps">
+      <button type="button" id="step-story" class="story-btn">&#9654; 60s Story</button>
+      <button type="button" id="step-impact" class="primary">0. Impact Preview</button>
       <button type="button" id="step-check">1. Check</button>
       <button type="button" id="step-fix">2. Apply Preset Fix (demo)</button>
-      <button type="button" id="step-vd" class="primary">3. Verify &amp; Diff (1,000)</button>
+      <button type="button" id="step-vd">3. Verify &amp; Diff (1,000)</button>
       <button type="button" id="step-seal">4. Seal &amp; Audit</button>
       <button type="button" id="step-wasm">5. Wasm &amp; Self-Host</button>
     </div>
   </header>
+  <div id="story-bar" class="story-bar" hidden></div>
   <main class="layout">
     <section class="pane">
       <div class="pane-h">
@@ -42,12 +45,14 @@
     </section>
     <section class="pane">
       <div class="tabs" id="tabs">
-        <button type="button" data-tab="diag" class="on">Diagnostics</button>
+        <button type="button" data-tab="impact" class="on">Impact Preview</button>
+        <button type="button" data-tab="diag">Diagnostics</button>
         <button type="button" data-tab="vd">Verify &amp; Diff</button>
         <button type="button" data-tab="seal">Seal &amp; Audit</button>
         <button type="button" data-tab="wasm">Wasm &amp; Self-Host</button>
       </div>
-      <div class="body" id="panel-diag"></div>
+      <div class="body" id="panel-impact"></div>
+      <div class="body" id="panel-diag" hidden></div>
       <div class="body" id="panel-vd" hidden></div>
       <div class="body" id="panel-seal" hidden></div>
       <div class="body" id="panel-wasm" hidden></div>

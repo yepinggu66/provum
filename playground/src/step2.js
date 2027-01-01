@@ -368,6 +368,7 @@
   }
   function showTab(name) {
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+    if ($("panel-impact")) $("panel-impact").hidden = name !== "impact";
     $("panel-diag").hidden = name !== "diag";
     $("panel-vd").hidden = name !== "vd";
     $("panel-seal").hidden = name !== "seal";

@@ -1,10 +1,11 @@
-# Provum
+# Provum V2.1 — Impact Preview
 
 **[Try the 60-second Browser Playground](https://provum.weixiayu.com/)**
 
-**Provum — the deterministic, verifiable, signable language for AI-generated logic.**
+**AI writes. Provum verifies. You decide.**  
+*Replay AI-generated business rules against 1,000 past decisions before shipping.*
 
-> Status: early development (Day 3 of the V2.0 plan). Capability declarations, step budgets, structured diagnostics, history replay (`verify` / `diff`), Ed25519 signed releases (`provum seal --approve`), and deterministic cross-engine verification (`provum audit`) work today across both JS and Go engines. Provum has not had an independent security audit.
+> Status: V2.1 Impact Preview. Interactive threshold sliders with live financial impact, 60-second guided 8-act story demo (`▶ 60s Story`), capability declarations, step budgets, structured diagnostics, history replay (`verify` / `diff`), Ed25519 signed releases (`provum seal --approve`), and deterministic cross-engine verification (`provum audit`) work today across both JS and Go engines. Provum has not had an independent security audit.
 
 ## Why a language for AI-generated logic
 

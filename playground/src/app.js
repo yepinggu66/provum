@@ -237,8 +237,10 @@
   }
   function showTab(name) {
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-    $("panel-diag").hidden = name !== "diag";
-    $("panel-vd").hidden = name !== "vd";
+    ["impact", "diag", "vd", "seal", "wasm"].forEach(id => {
+      const el = $("panel-" + id);
+      if (el) el.hidden = id !== name;
+    });
   }
   function diagCard(d) {
     return '<div class="card"><div class="row"><span class="badge ' + (d.severity === "error" ? "bad" : "") + '">' + esc(d.severity) + '</span><strong>' + esc(d.code) + '</strong><span class="muted">line ' + esc(d.line ?? "?") + ":" + esc(d.col ?? "?") + '</span></div><div>' + esc(d.message) + '</div><div class="note">fix_hint: ' + esc(d.fix_hint || d.hint || "") + "</div></div>";
