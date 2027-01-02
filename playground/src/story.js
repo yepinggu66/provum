@@ -35,15 +35,15 @@
       id: "replay-1000",
       window: "20–30s",
       durationMs: 10000,
-      title: "Replay 1,000 historical orders",
-      caption: "Deterministic VM replays all 1,000 embedded past orders in milliseconds (max 99 / 200,000 steps) against refund_v1.pv.",
+      title: "Replay 1,000 synthetic orders",
+      caption: "Deterministic VM replays all 1,000 synthetic orders in milliseconds (max 99 / 200,000 steps) against refund_v1.pv.",
     },
     {
       id: "impact-diff",
       window: "30–40s",
       durationMs: 10000,
       title: "185 decisions flipped · 126 to manual review",
-      caption: "Impact Preview surfaces exact business exposure: $70,602.29 total affected, $5,515.49 looser payout, $43,880.56 routed to review.",
+      caption: "Impact Preview surfaces demo order values: $70,602.29 total affected, $5,515.49 with looser decisions, $43,880.56 routed to review.",
     },
     {
       id: "live-slider",
@@ -56,8 +56,8 @@
       id: "seal-sign",
       window: "48–55s",
       durationMs: 7000,
-      title: "Human approves & seals Ed25519 receipt",
-      caption: "Restoring the approved $400 rule, the reviewer signs a verifiable PROVUM-RECEIPT-1 bound to bytecode + dataset SHA-256.",
+      title: "Simulated approval · Ed25519 demo receipt",
+      caption: "Restoring the $400 rule, this local demo signs a verifiable PROVUM-RECEIPT-1 bound to bytecode + dataset SHA-256.",
     },
     {
       id: "tamper-fail",
@@ -162,19 +162,14 @@
       }
       case "seal-sign": {
         setPresetButton("refund_v2.pv");
-        clickIf("step-seal");
-        await new Promise(r => setTimeout(r, 60));
-        clickIf("btn-seal");
+        await api.runDemoSeal();
         break;
       }
       case "tamper-fail": {
         clickTab("seal");
         if (!api.sealSession || !api.sealSession.receipt) {
           setPresetButton("refund_v2.pv");
-          clickIf("step-seal");
-          await new Promise(r => setTimeout(r, 60));
-          clickIf("btn-seal");
-          await new Promise(r => setTimeout(r, 250));
+          await api.runDemoSeal();
         }
         clickIf("btn-bad-receipt");
         break;

@@ -1,4 +1,27 @@
 <!-- Provum Playground Step 2. Built by build-playground.js. Offline, zero external requests. -->
+<!--
+MIT License
+
+Copyright (c) 2026-2027 Yongping Ye (Pinggu)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -104,12 +127,100 @@ th{color:var(--muted);font-weight:600}
 @media (max-width:980px){.sliders{grid-template-columns:1fr}}
 @media (max-width:980px){#app{height:auto;min-height:100%}.layout{flex:none;height:auto}}
 @media (max-width:640px){.top{padding:10px 12px}.brand{flex-wrap:wrap;gap:4px 10px}.steps button{white-space:normal;max-width:100%}#step-story{margin-right:0}}
+
+#overview[hidden],#app[hidden]{display:none!important}
+#back-overview{white-space:nowrap}
+#overview{--ink:#112d3e;--quiet:#536c7c;--edge:#d9e4e9;--sea:#007762;min-height:100%;background:#f2f6f8;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#overview :is(h1,h2,p){margin:0}
+#overview h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.03em;line-height:1.4;margin:6px 0}
+#overview h2{font-size:17px;letter-spacing:-.015em}
+#overview :is(p,small,footer){color:var(--quiet);font-size:13px;font-weight:400}
+#overview header{background:white;border-bottom:1px solid var(--edge);padding:14px 0}
+#overview .pv-wrap{width:min(1140px,94%);margin:auto}
+#overview :is(.pv-row,.pv-brand,nav,.pv-volume){display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#overview .pv-row{justify-content:space-between}
+#overview .pv-brand{font-size:22px;font-weight:700;letter-spacing:-1px}
+#overview .pv-brand small{font-size:11px;letter-spacing:.4px;padding:2px 6px;background:#edf3f5;border-radius:5px}
+#overview :where(button,input){font:inherit;color:inherit;min-width:0}
+#overview :where(button,input[type=search]){font-size:13px;background:#fff;border-radius:8px;border:1px solid #cfdee3;padding:8px 14px;font-weight:500}
+#overview button:disabled{cursor:default;opacity:.45}
+#overview button:hover:not(:disabled){border-color:#008778;color:var(--sea);background:#f3fffb}
+#overview :focus-visible{outline:3px solid #26aab9;outline-offset:2px}
+#overview .pv-solid,#overview .pv-solid:hover:not(:disabled){background:#087967;color:white;border-color:#087967}
+#overview .pv-solid:hover:not(:disabled){background:#00594b}
+#overview :is(#pv-lang,#pv-reset){background:transparent;border:none;color:var(--sea);padding:4px}
+#overview .pv-lead{margin:32px 0 22px;align-items:flex-end;gap:15px}
+#overview .pv-eyebrow{font-size:12px;letter-spacing:.09em;font-weight:600;color:var(--sea);display:flex;align-items:center;gap:9px}
+#overview .pv-eyebrow i{display:block;width:7px;height:7px;border-radius:100%;background:#00977e;box-shadow:0 0 0 4px #daf2ed}
+#overview .pv-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px}
+#overview section{min-width:0;background:#fff;border:1px solid var(--edge);border-radius:15px;padding:22px;box-shadow:0 2px 4px #13334305}
+#overview .pv-dial{background:linear-gradient(120deg,#102c40,#103f4a);border:0;color:white}
+#overview .pv-dial :is(p,small){color:#c2d7df}
+#overview .pv-dial p{margin:13px 0 6px;max-width:52ch}
+#overview .pv-dial #pv-reset,#overview .pv-dial button{background:transparent;border:0;padding:5px 0;color:#72e6c7}
+#overview .pv-dial button:hover{color:white;background:transparent}
+#overview output{font-size:43px;line-height:1.65;font-weight:600;letter-spacing:-1px;margin-right:10px}
+#overview #pv-slider{width:100%;display:block;cursor:pointer;height:24px;margin:0;background:linear-gradient(to right,#4cdbb9 var(--fill),#416271 var(--fill)) center/100% 5px no-repeat;appearance:none}
+#pv-slider::-webkit-slider-thumb{appearance:none;height:18px;width:18px;border-radius:50%;background:white;border:3px solid #45d4b5;box-shadow:0 0 0 4px #45d4b528}
+#pv-slider::-moz-range-thumb{border-radius:50%;background:white;border:3px solid #45d4b5}
+#overview .pv-line{display:grid;grid-template-columns:14% 40% 14% 15% 17%;width:100%;padding:9px 13px;text-align:right;align-items:center;font-size:14px;border-color:transparent}
+#overview .pv-head{margin-top:10px;font-size:12px;color:var(--quiet)}
+#overview .pv-line span:nth-child(-n+2),#overview .pv-line strong{text-align:left}
+#overview button[aria-pressed=true]{color:#006659;background:#ebf9f5;border-color:#a3dfcf}
+#overview .pv-volume{flex-wrap:nowrap}
+#overview .pv-volume i{width:72%;border-radius:5px;height:9px;background:#ebf0f4;overflow:hidden}
+#overview .pv-volume b{display:block;height:100%;background:#85a7b6;border-radius:5px}
+#overview [aria-pressed=true] .pv-volume b{background:#079b81}
+#overview #pv-base{margin-top:12px}
+#overview #pv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0;padding:20px 0}
+#overview #pv-kpis div{padding:0 23px;border-right:1px solid var(--edge);font-size:13px;color:var(--quiet)}
+#overview #pv-kpis div:last-child{border:none}
+#overview #pv-kpis strong{display:block;font-size:clamp(22px,2.2vw,30px);margin:1px 0;font-weight:600;color:var(--ink);letter-spacing:-.025em}
+#overview .pv-proof{background:#e6eff4;border-radius:10px;margin:0 0 16px;padding:10px 18px;font-size:13px}
+#overview .pv-proof p:not(:empty){margin-top:4px}
+#overview .pv-proof button{padding:5px 10px}
+#overview .pv-pass{color:var(--sea);font-weight:600}
+#overview .pv-fail{color:#b13723;font-weight:600}
+#overview #pv-filters{margin:16px 0}
+#overview #pv-filters button{padding:5px 10px}
+#overview #pv-find{width:220px;max-width:100%}
+#overview .pv-scroll{overflow:auto}
+#overview table{border-collapse:collapse;font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);width:100%;white-space:nowrap}
+#overview :is(th,td){padding:11px 13px;text-align:left;border-bottom:1px solid #edf2f5}
+#overview th{background:#f4f7fa;color:#546d80;font-weight:500}
+#overview td:first-child{font-family:Consolas,monospace}
+#overview tbody tr:hover{background:#f8fafb}
+#overview .pv-tag{font-size:12px;background:#eff2f5;padding:4px 9px;border-radius:6px}
+#overview .to_manual_review{color:#205791;background:#ebf3ff}
+#overview .looser{color:#18614b;background:#e5f7f0}
+#overview .stricter{color:#954a0b;background:#fff2df}
+#overview .pv-pages{margin-top:15px}
+#overview footer{text-align:center;padding:20px 0 30px}
+@media(max-width:920px){
+ #overview .pv-grid{grid-template-columns:1fr}
+ #overview #pv-kpis{grid-template-columns:1fr 1fr;row-gap:15px}
+ #overview #pv-kpis div:nth-child(2){border:0}
+}
+@media(max-width:580px){
+ #overview header .pv-row{justify-content:center}
+ #overview .pv-lead{margin:20px 0}
+ #overview section{padding:15px 12px}
+ #overview .pv-line{grid-template-columns:16% 29% 16% 19% 20%;padding:9px 4px;font-size:12px}
+ #overview .pv-volume i{width:48%}
+ #overview #pv-kpis div{padding:0 10px;font-size:12px}
+ #overview #pv-kpis strong{font-size:20px}
+ #overview button{padding:7px 9px}
+ #overview #pv-find{width:100%}
+ #overview h2{font-size:16px}
+}
 </style>
 </head>
 <body>
+<main id="overview" translate="no" hidden></main>
 <div id="app">
   <header class="top">
     <div class="brand">
+      <button class="btn" id="back-overview" type="button">← Overview</button>
       <h1 translate="no" class="notranslate"><span>Provum</span> V2.1</h1>
       <div class="tag">AI writes. Provum verifies. You decide. · The deterministic, verifiable, signable language for AI-generated logic</div>
     </div>
@@ -1791,7 +1902,7 @@ function runVerify(rule, ds, spec, extraGrants) {
   return { ok, total, passed, failed, pass_rate: passRate, errors, max_steps_used: maxSteps, required_pass_rate: required, against, expect, samples, elapsed_ms: Math.round(elapsed * 1000) / 1000 };
 }
 
-function runDiff(cand, base, ds, extraGrants) {
+function runDiff(cand, base, ds, extraGrants, observe) {
   const t0 = process.hrtime.bigint();
   const counts = { unchanged: 0, stricter: 0, looser: 0, to_manual_review: 0, other_change: 0 };
   let errors = 0, maxSteps = 0;
@@ -1809,6 +1920,7 @@ function runDiff(cand, base, ds, extraGrants) {
     }
     const change = classifyChange(b.decision, c.decision);
     counts[change]++;
+    if (observe) observe(rec, id, b.decision, c.decision, change);
     if (change !== "unchanged" && samples.length < MAX_SAMPLES) samples.push({ id, index: i + 1, change, old: b.decision, new: c.decision, fields: keyFields(rec) });
   });
   const elapsed = Number(process.hrtime.bigint() - t0) / 1e6;
@@ -1977,12 +2089,13 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     return { format, ok: false, mode: format === "PROVUM-DIFF-1" ? "diff" : "verify", engine: "js", file, diagnostics: [d] };
   }
 
-  function verifyDiff(source, fileName) {
+  function verifyDiff(source, fileName, observe) {
     const file = fileName || "editor.pv";
-    mount(file, source);
+    // Do not overwrite editor presets.
+    mount("candidate-edit.pv", source);
     mount(DATASET, preset(DATASET));
     mount(BASELINE, preset(BASELINE));
-    const pathFile = "/playground/" + file;
+    const pathFile = "/playground/candidate-edit.pv";
     let rule;
     try { rule = V.loadRule(pathFile); }
     catch (e) {
@@ -2026,13 +2139,16 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     };
 
     const basePath = (dspec && dspec.baseline) || BASELINE;
+    if (basePath !== BASELINE || [vspec, dspec].some(s => s && ((s.dataset && s.dataset !== DATASET) || (s.input && s.input !== "refund.history") || (s.fn && s.fn !== fn)))) {
+      return { verify, diff: fail("PROVUM-DIFF-1", file, {code:"E_DATASET",message:"Use the embedded refund history and refund_v1.pv baseline."}) };
+    }
     let base;
     try { base = V.loadRule("/playground/" + BASELINE, { fn, limit: rule.limit }); }
     catch (e) {
       if (e instanceof V.ProvumError) return { verify, diff: fail("PROVUM-DIFF-1", file, e) };
       throw e;
     }
-    const dres = V.runDiff(rule, base, ds, null);
+    const dres = V.runDiff(rule, base, ds, null, observe);
     const ddiags = (rule.warnings || []).slice();
     if (!dres.ok) ddiags.push(H.diag("E_DIFF_FAILED", "error", null, null, "diff hit " + dres.errors + " execution errors", "inspect the error samples; every record must run within the step budget in both versions"));
     const diff = {
@@ -2310,7 +2426,6 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       return refuse("E_SEAL_DIFF_FAILED", "Diff failed; refusing to sign.", { check: checked, verify: vd.verify, diff: vd.diff, webcrypto: status });
     }
 
-    fs.writeFileSync("/playground/" + file, source);
     const header = H.preprocess(source);
     const ruleFn = (header.verify && header.verify.fn) || (header.diff && header.diff.fn) || "decide";
     const harness = header.stripped + "\nprint(" + ruleFn + "(input(\"case\")))\n";
@@ -2629,6 +2744,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       '<pre translate="no" class="json notranslate">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
   }
 
+  api.runDemoSeal = runSeal;
   async function runSeal() {
     showTab("seal");
     const ed = editor();
@@ -2713,12 +2829,8 @@ if(typeof module!=="undefined")module.exports=PXWasm;
 "use strict";
 (function (global) {
   const api = global.ProvumPlayground;
-  const require = global.__provumRequire;
-  const px = require("./px-core");
-  const vm = require("./pxvm");
-  const H = require("./header.js");
-  const V = require("./history.js");
-  const fs = global.__provumFS;
+  const V = global.__provumRequire("./history.js");
+  const H = global.__provumRequire("./header.js");
   const FILES = global.__provumFiles;
   const sha256 = global.__provumSha256;
 
@@ -2767,7 +2879,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     lines.push("verify decide");
     lines.push('    over input("refund.history")');
     lines.push('    against "' + DATASET + '"');
-    lines.push("    require pass >= 75%");
+    lines.push("    require pass >= " + (cfg.requiredRate ?? 80) + "%");
     lines.push("");
     lines.push("diff decide");
     lines.push('    over input("refund.history")');
@@ -2780,6 +2892,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     const mDays = src.match(/if\s+o\.days\s*>\s*(\d+)/);
     const mPrior = src.match(/if\s+o\.prior_refunds\s*>=\s*(\d+)/);
     return {
+      requiredRate: H.preprocess(src).verify?.require ?? 80,
       amountThreshold: mAmt ? Math.min(800, Math.max(200, Number(mAmt[1]))) : 400,
       daysWindow: mDays ? Math.min(60, Math.max(7, Number(mDays[1]))) : 30,
       maxPrior: mPrior ? Math.min(6, Math.max(1, Number(mPrior[1]))) : 3,
@@ -2794,7 +2907,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     const candChk = api.check(candidateSrc, "candidate.pv");
     const baseSet = new Set([...(baseChk.capabilities.declared || []), ...(baseChk.capabilities.used || [])]);
     const candDeclared = new Set(candChk.capabilities.declared || []);
-    const candUsed = new Set(candChk.capabilities.used || []);
+    const candUsed = new Set(api.headerPills(candidateSrc).used);
     const allCand = new Set([...candDeclared, ...candUsed]);
     const addedDeclared = [];
     const undeclaredUsed = [];
@@ -2812,14 +2925,6 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       blocked: !candChk.ok,
       diagnostics: candChk.diagnostics || [],
     };
-  }
-
-  function evalDecisionKind(d) {
-    const s = String(d || "");
-    if (s.startsWith("APPROVE")) return "approve";
-    if (s.startsWith("REVIEW")) return "review";
-    if (s.startsWith("DENY")) return "deny";
-    return "other";
   }
 
   function impactPreview(source, fileName) {
@@ -2848,71 +2953,32 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       };
     }
 
-    const vd = api.verifyDiff(source, file);
-    const ds = V.loadDataset("/playground/" + DATASET);
-    const baseRule = V.loadRule("/playground/" + BASELINE);
-    fs.writeFileSync("/playground/" + file, source);
-    const candRule = V.loadRule("/playground/" + file);
-
-    const fnName = (candRule.header.diff && candRule.header.diff.fn) || (candRule.header.verify && candRule.header.verify.fn) || "decide";
-    const baseMod = vm.compile(baseRule.header.stripped + "\nprint(" + fnName + '(input("case")))\n');
-    const candMod = vm.compile(candRule.header.stripped + "\nprint(" + fnName + '(input("case")))\n');
-    const baseRun = vm.prepare(vm.encode(baseMod));
-    const candRun = vm.prepare(vm.encode(candMod));
-    const baseLimit = baseRule.header.budget.steps || 500000;
-    const candLimit = candRule.header.budget.steps || 500000;
-
-    let totalAmount = 0;
-    let changedAmount = 0;
-    let looserAmount = 0;
-    let stricterAmount = 0;
-    let reviewAmount = 0;
-    let otherAmount = 0;
     const counts = { unchanged: 0, stricter: 0, looser: 0, to_manual_review: 0, other_change: 0 };
+    const cents = { ...counts };
     const changedRows = [];
-
-    for (const rec of ds.records) {
-      const amt = Number(rec.amount || 0);
-      totalAmount += amt;
-      const bOut = String(baseRun({ grants: { case: rec }, budget: baseLimit }).output[0] || "");
-      const cOut = String(candRun({ grants: { case: rec }, budget: candLimit }).output[0] || "");
-      if (bOut === cOut) {
-        counts.unchanged++;
-        continue;
-      }
-      changedAmount += amt;
-      const bk = evalDecisionKind(bOut);
-      const ck = evalDecisionKind(cOut);
-      let kind = "other_change";
-      if (ck === "review" && bk !== "review") {
-        kind = "to_manual_review";
-        reviewAmount += amt;
-      } else if ((bk === "deny" && ck === "approve") || (bk === "review" && ck === "approve")) {
-        kind = "looser";
-        looserAmount += amt;
-      } else if ((bk === "approve" && ck === "deny") || (bk === "review" && ck === "deny")) {
-        kind = "stricter";
-        stricterAmount += amt;
-      } else {
-        otherAmount += amt;
-      }
+    let total = 0, before = 0, after = 0, oldApproved = 0, newApproved = 0;
+    // Use the exact decisions from the versioned engine. Aggregate whole cents.
+    const vd = api.verifyDiff(source, file, (rec, id, baseline, candidate, kind) => {
+      const amount = Math.round(rec.amount * 100);
+      total += amount;
+      if (V.decisionClass(baseline) === "review") before++;
+      if (V.decisionClass(candidate) === "review") after++;
+      if (V.decisionClass(baseline) === "approve") oldApproved += amount;
+      if (V.decisionClass(candidate) === "approve") newApproved += amount;
       counts[kind]++;
-      if (changedRows.length < 40) {
-        changedRows.push({
-          id: rec.id,
-          amount: amt,
-          days: rec.days,
-          prior_refunds: rec.prior_refunds,
-          damaged: !!rec.damaged,
-          chargeback_risk: !!rec.chargeback_risk,
-          baseline: bOut,
-          candidate: cOut,
-          kind,
-        });
-      }
+      cents[kind] += amount;
+      if (kind !== "unchanged") changedRows.push({
+        id, amount: amount / 100, days: rec.days, prior_refunds: rec.prior_refunds,
+        damaged: !!rec.damaged, chargeback_risk: !!rec.chargeback_risk,
+        baseline, candidate, kind
+      });
+    });
+    if (!vd.diff.ok || vd.verify.errors) {
+      return { format:"PROVUM-IMPACT-1", file, ok:false, blocked:true, capabilities:capDelta,
+        diagnostics: [...(vd.diff.diagnostics || []), ...(vd.verify.diagnostics || [])] };
     }
-
-    const changedCount = ds.records.length - counts.unchanged;
+    const candLimit = vd.verify.budget.steps;
+    const changedCount = changedRows.length;
     return {
       format: "PROVUM-IMPACT-1",
       ok: true,
@@ -2921,19 +2987,29 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       file,
       baseline: BASELINE,
       dataset: DATASET,
-      total_records: ds.records.length,
+      total_records: vd.diff.total,
+      verify_passed: vd.verify.ok,
+      label_source: "Synthetic orders labelled by refund_v1.pv",
+      required_pass_rate: vd.verify.required_pass_rate,
+      review: { baseline: before, candidate: after, entered: counts.to_manual_review,
+        exited: before + counts.to_manual_review - after, net: after - before },
+      rule_source: source,
       changed_records: changedCount,
       pass_rate: vd.verify && vd.verify.pass_rate != null ? vd.verify.pass_rate : null,
       max_steps_used: vd.verify && vd.verify.max_steps_used != null ? vd.verify.max_steps_used : null,
       budget_steps: candLimit,
       counts,
       financial_impact: {
-        total_dataset_usd: Number(totalAmount.toFixed(2)),
-        changed_usd: Number(changedAmount.toFixed(2)),
-        looser_payout_usd: Number(looserAmount.toFixed(2)),
-        stricter_blocked_usd: Number(stricterAmount.toFixed(2)),
-        manual_review_usd: Number(reviewAmount.toFixed(2)),
-        other_usd: Number(otherAmount.toFixed(2)),
+        total_dataset_usd: total / 100,
+        changed_usd: (total - cents.unchanged) / 100,
+        looser_payout_usd: cents.looser / 100,
+        stricter_blocked_usd: cents.stricter / 100,
+        manual_review_usd: cents.to_manual_review / 100,
+        other_usd: cents.other_change / 100,
+        baseline_approved_order_usd: oldApproved / 100,
+        candidate_approved_order_usd: newApproved / 100,
+        approved_order_delta_usd: (newApproved - oldApproved) / 100,
+        basis: "Synthetic order face value in USD. Actual payouts, losses and savings are unknown.",
       },
       capabilities: capDelta,
       hashes: {
@@ -2943,39 +3019,49 @@ if(typeof module!=="undefined")module.exports=PXWasm;
         baseline_bytecode_sha256: vd.diff ? vd.diff.baseline_sha256 : null,
         candidate_bytecode_sha256: vd.diff ? vd.diff.candidate_sha256 : null,
       },
-      verify_cli_command: "node provum.js diff examples/provum/refund_v2.pv --diag json",
+      verify_cli_command: "Save rule_source to examples/provum/preview.pv and run node provum.js diff examples/provum/preview.pv --diag json",
       samples: changedRows,
     };
+  }
+
+  function verificationSummary(rep) {
+    const gate = rep.required_pass_rate == null ? "no minimum" : "required " + rep.required_pass_rate + "%";
+    return "Match " + rep.pass_rate + "% / " + gate;
   }
 
   function buildOfflineHtmlReport(rep) {
     const f = rep.financial_impact || {};
     const c = rep.counts || {};
-    const rows = (rep.samples || []).slice(0, 25).map(r =>
+    const rows = (rep.samples || []).map(r =>
       "<tr><td>" + esc(r.id) + "</td><td>" + fmtMoney(r.amount) + "</td><td>" + esc(r.days) + "d</td><td>" +
       esc(r.baseline) + "</td><td>" + esc(r.candidate) + "</td><td>" + esc(r.kind) + "</td></tr>"
     ).join("");
-    return "<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Provum V2.1 Impact Preview Report</title>" +
+    return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Provum V2.1 Impact Preview Report</title>" +
       "<style>body{font:14px/1.5 system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;background:#0b0f14;color:#e6edf3}" +
       ".grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.card{background:#111821;border:1px solid #223041;border-radius:10px;padding:12px}" +
       ".card b{display:block;font-size:20px;font-family:monospace;color:#5eead4}table{width:100%;border-collapse:collapse;font:12px monospace}" +
-      "th,td{border-bottom:1px solid #223041;padding:6px;text-align:left}code{color:#38bdf8}</style></head><body>" +
+      "th,td{border-bottom:1px solid #223041;padding:6px;text-align:left}code{color:#38bdf8}code,pre{overflow-wrap:anywhere;white-space:pre-wrap}@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}table{font-size:10px}td,th{overflow-wrap:anywhere;padding:3px}}@media print{body,.card,.card b,code{background:white;color:black}tr{break-inside:avoid}}</style></head><body>" +
       "<h1>Provum V2.1 — Impact Preview Report</h1>" +
       "<p><b>AI writes. Provum verifies. You decide.</b> Generated: " + esc(rep.generated_at || "") + "</p>" +
+      "<p>Synthetic orders with v1 labels. No live refunds or approval. " + esc(f.basis) + "</p>" +
+      "<p><b>Verification: " + (rep.verify_passed ? "PASS" : "FAIL") + "</b> · " + esc(verificationSummary(rep)) + "</p>" +
+      "<p>Manual review: " + rep.review.baseline + " → " + rep.review.candidate + " · Entered " + rep.review.entered + " · Exited " + rep.review.exited + " · Net " + rep.review.net + "</p>" +
       "<div class='grid'>" +
       "<div class='card'><b>" + esc(rep.changed_records) + " / " + esc(rep.total_records) + "</b><span>Decisions Flipped</span></div>" +
-      "<div class='card'><b>" + fmtMoney(f.changed_usd) + "</b><span>Total $ Affected</span></div>" +
-      "<div class='card'><b>" + fmtMoney(f.looser_payout_usd) + "</b><span>Looser (Extra Payout)</span></div>" +
+      "<div class='card'><b>" + fmtMoney(f.changed_usd) + "</b><span>Changed order value</span></div>" +
+      "<div class='card'><b>" + fmtMoney(f.looser_payout_usd) + "</b><span>Looser · order value</span></div>" +
       "<div class='card'><b>" + fmtMoney(f.manual_review_usd) + "</b><span>Routed to Manual Review</span></div>" +
       "</div>" +
       "<div class='card'><h3>Capability Audit</h3><p>Declared: <code translate=\"no\" class=\"notranslate\">" + esc((rep.capabilities.candidateDeclared || []).join(", ") || "none") +
       "</code> | Undeclared Blocked: <code translate=\"no\" class=\"notranslate\">" + esc((rep.capabilities.undeclaredUsed || []).join(", ") || "none") + "</code></p>" +
       "<p>Candidate Bytecode SHA-256: <code translate=\"no\" class=\"notranslate\">" + esc(rep.hashes && rep.hashes.candidate_bytecode_sha256) + "</code><br>" +
+      "Baseline bytecode SHA-256: <code>" + esc(rep.hashes.baseline_bytecode_sha256) + "</code><br>" +
+      "Candidate source SHA-256: <code>" + esc(rep.hashes.source_sha256) + "</code><br>" +
       "Dataset SHA-256: <code translate=\"no\" class=\"notranslate\">" + esc(rep.hashes && rep.hashes.dataset_sha256) + "</code></p></div>" +
       "<h3>Changed Decision Breakdown</h3><p>Unchanged: " + esc(c.unchanged) + " | To Manual Review: " + esc(c.to_manual_review) +
       " | Looser: " + esc(c.looser) + " | Stricter: " + esc(c.stricter) + " | Other: " + esc(c.other_change) + "</p>" +
       "<table translate=\"no\" class=\"notranslate\"><thead><tr><th>Order</th><th>Amount</th><th>Age</th><th>Baseline (v1)</th><th>Candidate</th><th>Impact</th></tr></thead><tbody>" +
-      rows + "</tbody></table></body></html>";
+      rows + "</tbody></table><h3>Candidate source</h3><pre>" + esc(rep.rule_source) + "</pre></body></html>";
   }
 
   api.impactPreview = impactPreview;
@@ -3010,10 +3096,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
   }
 
   function applyControls(cfg) {
-    const src = generateRule(cfg);
-    codeEl.value = src;
-    if (fileEl) fileEl.textContent = cfg.leakEmail ? "refund_ai_leak.pv" : "refund_v2.pv";
-    codeEl.dispatchEvent(new Event("input"));
+    api.loadEditorFile(cfg.leakEmail ? "refund_ai_leak.pv" : "preview.pv", generateRule(cfg));
     renderImpact();
   }
 
@@ -3021,12 +3104,21 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     const src = codeEl.value;
     const file = (fileEl && fileEl.textContent) || "refund_v2.pv";
     const cfg = parseRuleParams(src);
-    const rep = impactPreview(src, file);
+    let rep;
+    clearTimeout(timer);
+    try { rep = impactPreview(src, file); }
+    catch (err) {
+      lastReport = null;
+      panel.innerHTML = '<div class="card">Replay unavailable · ' + esc(err.message) + '</div>';
+      return;
+    }
     lastReport = rep;
 
     const cap = rep.capabilities;
     let capHtml = "";
-    if (cap.undeclaredUsed.length > 0 || rep.blocked) {
+    if (rep.blocked && !cap.undeclaredUsed.length) {
+      capHtml = '<div class="impact-banner bad">Check or replay failed. See diagnostics below.</div>';
+    } else if (cap.undeclaredUsed.length > 0) {
       capHtml = '<div class="impact-banner bad"><b>BLOCKED BEFORE EXECUTION</b> · Undeclared sensitive capability detected: <code translate="no" class="notranslate">' +
         esc(cap.undeclaredUsed.join(", ") || "syntax/policy error") + "</code> (" +
         esc((rep.diagnostics && rep.diagnostics[0] && rep.diagnostics[0].code) || "E_CAP_UNDECLARED") + ")</div>";
@@ -3034,7 +3126,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       capHtml = '<div class="impact-banner warn"><b>PRIVILEGE EXPANSION</b> · Candidate requests new capability vs v1 baseline: <code translate="no" class="notranslate">+' +
         esc(cap.addedDeclared.join(", ")) + "</code></div>";
     } else {
-      capHtml = '<div class="impact-banner ok"><b>CAPABILITY SAFE</b> · Zero privilege expansion vs v1 baseline (<code translate="no" class="notranslate">' +
+      capHtml = '<div class="impact-banner ok"><b>NO NEW PERMISSIONS</b> · Zero privilege expansion vs v1 baseline (<code translate="no" class="notranslate">' +
         esc(cap.candidateDeclared.join(", ") || "none") + "</code> only)</div>";
     }
 
@@ -3044,14 +3136,17 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       bodyHtml = '<div class="card"><div class="row"><span translate="no" class="badge bad notranslate">' + esc(d.code || "E_BLOCKED") +
         '</span><b>Execution Refused</b></div><p>' + esc(d.message || "Static capability check failed.") +
         '</p><p class="note">Fix hint: ' + esc(d.hint || "Remove unauthorized input() call.") + "</p>" +
-        '<button type="button" class="btn primary" id="imp-remove-leak">Remove Unauthorized PII Access &amp; Re-verify</button></div>';
+        (cap.undeclaredUsed.includes("customer.email") ? '<button type="button" class="btn primary" id="imp-remove-leak">Restore demo without email access</button>' : "") + '</div>';
     } else {
+      capHtml += '<div class="impact-banner ' + (rep.verify_passed ? "ok" : "bad") +
+        '"><b>' + (rep.verify_passed ? "VERIFY PASS" : "VERIFY FAIL") + '</b> · ' +
+        esc(verificationSummary(rep)) + (rep.verify_passed ? "" : " · This preview cannot be sealed.") + '</div>';
       const f = rep.financial_impact;
       const c = rep.counts;
       const tot = rep.total_records || 1;
       const pct = x => ((x / tot) * 100).toFixed(1) + "%";
       const filtered = (rep.samples || []).filter(r => activeFilter === "all" || r.kind === activeFilter);
-      const rows = filtered.slice(0, 18).map(r =>
+      const rows = filtered.map(r =>
         "<tr><td>" + esc(r.id) + "</td><td>" + fmtMoney(r.amount) + "</td><td>" + esc(r.days) + "d</td>" +
         "<td>" + esc(r.baseline) + "</td><td><b>" + esc(r.candidate) + '</b></td><td><span translate="no" class="tag-k  notranslate ' + esc(r.kind) + '">' + esc(r.kind) + "</span></td></tr>"
       ).join("");
@@ -3059,13 +3154,13 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       bodyHtml =
         '<div class="kpis">' +
           '<div class="kpi"><b>' + rep.changed_records + ' / ' + rep.total_records + '</b><span>Decisions Flipped</span></div>' +
-          '<div class="kpi"><b>' + fmtMoney(f.changed_usd) + '</b><span>Total $ Impacted</span></div>' +
-          '<div class="kpi"><b style="color:#fbbf24">' + fmtMoney(f.looser_payout_usd) + '</b><span>Looser (+Payout $)</span></div>' +
+          '<div class="kpi"><b>' + fmtMoney(f.changed_usd) + '</b><span>Changed order value</span></div>' +
+          '<div class="kpi"><b style="color:#fbbf24">' + fmtMoney(f.looser_payout_usd) + '</b><span>Looser · order value</span></div>' +
           '<div class="kpi"><b style="color:#38bdf8">' + fmtMoney(f.manual_review_usd) + '</b><span>To Manual Review ($)</span></div>' +
         '</div>' +
         '<div class="card">' +
           '<div class="row" style="justify-content:space-between"><b>1,000-Order Decision Shift vs Baseline (refund_v1.pv)</b>' +
-          '<span class="note">Max steps: ' + esc(rep.max_steps_used) + ' / ' + esc(rep.budget_steps) + ' · Pass rate: ' + esc(rep.pass_rate) + '%</span></div>' +
+          '<span class="note">Max steps: ' + esc(rep.max_steps_used) + ' / ' + esc(rep.budget_steps) + ' · Order face values (USD)</span></div>' +
           '<div class="stackbar">' +
             '<i class="sb-ok" style="width:' + pct(c.unchanged) + '" title="Unchanged ' + c.unchanged + '"></i>' +
             '<i class="sb-rev" style="width:' + pct(c.to_manual_review) + '" title="To Manual Review ' + c.to_manual_review + '"></i>' +
@@ -3087,7 +3182,8 @@ if(typeof module!=="undefined")module.exports=PXWasm;
             '<button type="button" class="btn fbtn' + (activeFilter === "all" ? " primary" : "") + '" data-f="all">All</button>' +
             '<button type="button" class="btn fbtn' + (activeFilter === "looser" ? " primary" : "") + '" data-f="looser">Looser</button>' +
             '<button type="button" class="btn fbtn' + (activeFilter === "to_manual_review" ? " primary" : "") + '" data-f="to_manual_review">Review</button>' +
-            '<button type="button" class="btn fbtn' + (activeFilter === "stricter" ? " primary" : "") + '" data-f="stricter">Stricter</button></div>' +
+            '<button type="button" class="btn fbtn' + (activeFilter === "stricter" ? " primary" : "") + '" data-f="stricter">Stricter</button>' +
+            '<button type="button" class="btn fbtn' + (activeFilter === "other_change" ? " primary" : "") + '" data-f="other_change">Other</button></div>' +
             '<div class="row">' +
               '<button type="button" class="btn primary" id="imp-dl-json">Download JSON Report</button>' +
               '<button type="button" class="btn" id="imp-dl-html">Download HTML Report</button>' +
@@ -3103,7 +3199,7 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     panel.innerHTML =
       '<div class="card controls-card">' +
         '<div class="row" style="justify-content:space-between;margin-bottom:8px">' +
-          '<b>V2.1 Impact Preview — Adjust Refund Thresholds Live (1,000 Historical Orders)</b>' +
+          '<b>V2.1 Impact Preview — Adjust Refund Thresholds Live (1,000 synthetic orders)</b>' +
           '<label class="leak-toggle"><input type="checkbox" id="imp-leak"' + (cfg.leakEmail ? " checked" : "") + '> Simulate AI PII Leak (<code translate="no" class="notranslate">customer.email</code>)</label>' +
         '</div>' +
         '<div class="sliders">' +
@@ -3119,7 +3215,16 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       capHtml +
       bodyHtml;
 
+    // Rebuilding from a preset must never silently discard custom editor code.
+    const template = generateRule(cfg);
+    const isDemo = Object.values(api.presets).includes(src) || template === src ||
+      template.slice(template.indexOf("allow input")) === src;
+    const replaceDemo = next => {
+      if (isDemo || global.confirm("Replace custom code with the refund demo template? Unsaved changes will be lost.")) applyControls(next);
+      else renderImpact();
+    };
     const readCfg = () => ({
+      requiredRate: cfg.requiredRate,
       amountThreshold: Number(document.getElementById("imp-amt").value),
       daysWindow: Number(document.getElementById("imp-days").value),
       maxPrior: Number(document.getElementById("imp-prior").value),
@@ -3129,10 +3234,10 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     });
     ["imp-amt", "imp-days", "imp-prior", "imp-cb", "imp-dmg", "imp-leak"].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.onchange = () => applyControls(readCfg());
+      if (el) el.onchange = () => replaceDemo(readCfg());
     });
     const rmLeak = document.getElementById("imp-remove-leak");
-    if (rmLeak) rmLeak.onclick = () => { const c = readCfg(); c.leakEmail = false; applyControls(c); };
+    if (rmLeak) rmLeak.onclick = () => { const c = readCfg(); c.leakEmail = false; replaceDemo(c); };
     panel.querySelectorAll(".fbtn").forEach(btn => {
       btn.onclick = () => { activeFilter = btn.dataset.f; renderImpact(); };
     });
@@ -3148,9 +3253,6 @@ if(typeof module!=="undefined")module.exports=PXWasm;
   }
   if (stepImpact) {
     stepImpact.addEventListener("click", () => {
-      if (codeEl.value.includes('input("customer.email")')) {
-        api.loadEditorFile("refund_v2.pv", textOf("refund_v2.pv"));
-      }
       setTab("impact");
       renderImpact();
     });
@@ -3159,17 +3261,15 @@ if(typeof module!=="undefined")module.exports=PXWasm;
   let timer = null;
   codeEl.addEventListener("input", () => {
     if (!panel.hidden) {
+      panel.querySelectorAll("button, input").forEach(el => { el.disabled = true; });
       clearTimeout(timer);
       timer = setTimeout(renderImpact, 180);
     }
   });
 
-  // Boot on Impact Preview with refund_v2.pv for immediate 60-second clarity
-  setTimeout(() => {
-    api.loadEditorFile("refund_v2.pv", textOf("refund_v2.pv"));
-    setTab("impact");
-    renderImpact();
-  }, 0);
+  api.loadEditorFile("refund_v2.pv", textOf("refund_v2.pv"));
+  setTab("impact");
+  renderImpact();
 })(globalThis);
 
 "use strict";
@@ -3209,15 +3309,15 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       id: "replay-1000",
       window: "20–30s",
       durationMs: 10000,
-      title: "Replay 1,000 historical orders",
-      caption: "Deterministic VM replays all 1,000 embedded past orders in milliseconds (max 99 / 200,000 steps) against refund_v1.pv.",
+      title: "Replay 1,000 synthetic orders",
+      caption: "Deterministic VM replays all 1,000 synthetic orders in milliseconds (max 99 / 200,000 steps) against refund_v1.pv.",
     },
     {
       id: "impact-diff",
       window: "30–40s",
       durationMs: 10000,
       title: "185 decisions flipped · 126 to manual review",
-      caption: "Impact Preview surfaces exact business exposure: $70,602.29 total affected, $5,515.49 looser payout, $43,880.56 routed to review.",
+      caption: "Impact Preview surfaces demo order values: $70,602.29 total affected, $5,515.49 with looser decisions, $43,880.56 routed to review.",
     },
     {
       id: "live-slider",
@@ -3230,8 +3330,8 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       id: "seal-sign",
       window: "48–55s",
       durationMs: 7000,
-      title: "Human approves & seals Ed25519 receipt",
-      caption: "Restoring the approved $400 rule, the reviewer signs a verifiable PROVUM-RECEIPT-1 bound to bytecode + dataset SHA-256.",
+      title: "Simulated approval · Ed25519 demo receipt",
+      caption: "Restoring the $400 rule, this local demo signs a verifiable PROVUM-RECEIPT-1 bound to bytecode + dataset SHA-256.",
     },
     {
       id: "tamper-fail",
@@ -3336,19 +3436,14 @@ if(typeof module!=="undefined")module.exports=PXWasm;
       }
       case "seal-sign": {
         setPresetButton("refund_v2.pv");
-        clickIf("step-seal");
-        await new Promise(r => setTimeout(r, 60));
-        clickIf("btn-seal");
+        await api.runDemoSeal();
         break;
       }
       case "tamper-fail": {
         clickTab("seal");
         if (!api.sealSession || !api.sealSession.receipt) {
           setPresetButton("refund_v2.pv");
-          clickIf("step-seal");
-          await new Promise(r => setTimeout(r, 60));
-          clickIf("btn-seal");
-          await new Promise(r => setTimeout(r, 250));
+          await api.runDemoSeal();
         }
         clickIf("btn-bad-receipt");
         break;
@@ -3448,6 +3543,206 @@ if(typeof module!=="undefined")module.exports=PXWasm;
     for (const r of records) r.addedNodes.forEach(scan);
   }).observe(document.body, { childList: true, subtree: true });
 })();
+
+"use strict";
+(function (api) {
+  // Only vary one value in the shipped v2 preset. Keep the editor independent.
+  const cache = new Map();
+  function scenario(amount) {
+    if (!Number.isInteger(amount) || amount < 200 || amount > 800) throw Error("Invalid threshold");
+    if (!cache.has(amount)) {
+      const original = api.presets["refund_v2.pv"];
+      if (!original.includes("o.amount > 400")) throw Error("Unexpected v2 rule");
+      const rule = amount === 400 ? original : original.slice(original.indexOf("allow input"))
+        .replace("o.amount > 400", "o.amount > " + amount);
+      const result = api.impactPreview(rule, "preview.pv");
+      if (!result.ok) throw Error(result.diagnostics[0]?.message || "Replay failed");
+      cache.set(amount, result);
+    }
+    return cache.get(amount);
+  }
+  api.refundScenario = scenario;
+  if (typeof document === "undefined") return;
+  const $ = id => document.getElementById(id);
+  const root = $("overview");
+  if (!root) return;
+  const money = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const signed = n => (n > 0 ? "+" : "") + n;
+  const escape = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  let en = !/^zh(?:-|$)/i.test(navigator.language || "en"), amount = 400, filter = "all", query = "", page = 0, report;
+  const T = (zh, english) => en ? english : zh;
+  const kinds = () => ({
+    all:T("全部变化","All changes"), to_manual_review:T("新转人工","To review"),
+    stricter:T("收紧","Stricter"), looser:T("放宽","Looser"), other_change:T("原因变化","Reason changed")
+  });
+  const decisions = {
+    "REVIEW AMOUNT":"人工 · 超额", "REVIEW RISK":"人工 · 拒付风险", "REVIEW REPEAT":"人工 · 多次退款",
+    "DENY REPEAT":"拒绝 · 多次退款", "DENY WINDOW":"拒绝 · 超期", "APPROVE DAMAGED":"通过 · 破损豁免", "APPROVE OK":"通过 · 常规"
+  };
+  const decision = v => escape(en ? v : decisions[v] || v);
+  function mount() {
+    document.documentElement.lang = en ? "en" : "zh-CN";
+    $("back-overview").textContent = T("← 返回预演","← Overview");
+    root.innerHTML = `
+      <header><div class="pv-wrap pv-row">
+        <div class="pv-brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103443"/><path d="M10 27V9H21A6 6 0 0 1 21 21H16" fill="none" stroke="white" stroke-width="3.5"/><path d="M15 24L19 28L29 16" fill="none" stroke="#42dfb4" stroke-width="3.5"/></svg>Provum <small>V2.1</small></div>
+        <nav><button id="pv-lang">${T("English","中文")}</button><button id="pv-story">▷ ${T("60 秒演示","60s story")}</button><button id="pv-editor">${T("开发工作台","Workbench")} ↗</button></nav>
+      </div></header>
+      <div class="pv-wrap pv-main">
+        <div class="pv-row pv-lead"><div>
+          <div class="pv-eyebrow"><i></i> ${T("离线模拟　/　1,000 笔合成订单","OFFLINE REPLAY　/　1,000 SYNTHETIC ORDERS")}</div>
+          <h1>${T("退款规则影响预演","Refund policy preview")}</h1>
+          <p>${T("比较基准规则 v1 和候选规则 v2。仅回放样例，不触发真实退款。","Compare v1 with a proposed v2 policy. No live refunds or approvals.")}</p>
+        </div><nav><button id="pv-json">↓ JSON</button><button id="pv-html" class="pv-solid">↓ ${T("导出完整报告","Export HTML report")}</button></nav></div>
+        <div class="pv-grid">
+          <section class="pv-dial">
+            <div class="pv-row"><h2><label for="pv-slider">${T("人工复核金额阈值","Amount review threshold")}</label></h2>
+            <button id="pv-reset">${T("重置","Reset")}</button></div>
+            <output for="pv-slider" id="pv-amount"></output><small>USD</small>
+            <input type="range" id="pv-slider" min="200" max="800" step="25" value="${amount}">
+            <div class="pv-row"><small>$200</small><small>$800</small></div>
+            <p>${T("先检查拒付风险和超期破损豁免，再将超过阈值的订单转人工。其他条件保持不变。","After risk and late damage checks, orders above this amount go to review. Other v2 rules stay fixed.")}</p>
+            <button id="pv-open">${T("查看本方案源码与模拟签名","View rule & demo signing")} →</button>
+          </section>
+          <section><div class="pv-row"><h2>${T("方案对比","Compare thresholds")}</h2><small>${T("选择一行切换方案","Select a row to replay")}</small></div>
+            <div class="pv-line pv-head"><span>${T("阈值","Limit")}</span><span>${T("人工复核总量","Total reviews")}</span><span>${T("净增","Net")}</span><span>${T("变化","Changed")}</span><span>${T("匹配率","Match")}</span></div>
+            <div id="pv-options"></div>
+            <p id="pv-base"></p>
+          </section>
+        </div>
+        <section id="pv-kpis" aria-live="polite"></section>
+        <aside class="pv-row pv-proof">
+          <div><strong id="pv-scope"></strong><p id="pv-result" role="status"></p></div>
+          <button id="pv-test">${T("模拟越权读取邮箱","Test undeclared email access")}</button>
+        </aside>
+        <section class="pv-log"><div class="pv-row"><h2>${T("逐笔变化","Changed decisions")} <small id="pv-size"></small></h2>
+          <input id="pv-find" type="search" aria-label="${T("订单号","Order ID")}" placeholder="${T("搜索订单号，如 R0004","Find an order, e.g. R0004")}">
+        </div><nav id="pv-filters"></nav>
+        <div class="pv-scroll"><table><thead><tr>${(en ? ["Order","Value","Days","Prior refunds","v1 decision","v2 decision","Change"] : ["订单号","订单金额","天数","以往退款","原规则 v1","候选规则 v2","变化类型"]).map(s=>"<th>"+s+"</th>").join("")}</tr></thead><tbody id="pv-body"></tbody></table></div>
+        <div class="pv-row pv-pages"><small id="pv-count"></small><nav><button id="pv-prev">${T("上一页","Previous")}</button><button id="pv-next">${T("下一页","Next")}</button></nav></div>
+        </section>
+        <footer>${T("合成订单的标签由 v1 生成。匹配率表示决策和原因与 v1 一致的比例，不能证明退款正确。报告金额为订单面值。","v1 generated the labels for these synthetic orders. Match measures agreement with v1, including reasons. It cannot establish correctness. Amounts are order face values.")}</footer>
+      </div>`;
+    $("pv-find").value = query;
+    $("pv-find").oninput = e => { query = e.target.value; page = 0; rows(); };
+    $("pv-slider").oninput = e => change(Number(e.target.value));
+    $("pv-prev").onclick = () => { page--; rows(); };
+    $("pv-next").onclick = () => { page++; rows(); };
+    $("pv-reset").onclick = () => { $("pv-find").value = query = ""; filter = "all"; change(400); };
+    $("pv-lang").onclick = () => { en = !en; mount(); };
+    $("pv-html").onclick = () => download("html", api.buildImpactHtmlReport(report),"text/html");
+    $("pv-json").onclick = () => download("json", JSON.stringify(report,null,2),"application/json");
+    $("pv-test").onclick = () => {
+      // Run a separate probe. Never change the active policy, report or editor.
+      const probe = report.rule_source.replace("-> String {", '-> String {\n    let leak = input("customer.email")');
+      const check = api.check(probe, "permission-test.pv");
+      const blocked = !check.ok && check.diagnostics.some(d => d.code === "E_CAP_UNDECLARED");
+      $("pv-result").textContent = blocked ?
+        T("测试副本已在执行前被拦截。未声明 customer.email 权限（E_CAP_UNDECLARED）。",
+          "Test copy blocked before execution. Undeclared customer.email (E_CAP_UNDECLARED).") :
+        T("未得到预期的拦截结果，请检查工作台。","Unexpected result. Inspect permissions in the workbench.");
+      $("pv-result").className = blocked ? "pv-pass" : "pv-fail";
+    };
+    $("pv-editor").onclick = () => openEditor("resume");
+    $("pv-open").onclick = () => openEditor("load");
+    $("pv-story").onclick = () => openEditor("story");
+    render();
+  }
+  function change(n) {
+    amount = n;
+    $("pv-slider").value = n;
+    page = 0;
+    render();
+  }
+  function render() {
+    report = scenario(amount);
+    const r = report, q = r.review;
+    const options = [...new Set([400,450,500,amount])].sort((a,b)=>a-b);
+    $("pv-amount").textContent = "$" + amount;
+    $("pv-slider").style.setProperty("--fill", (amount-200)/6 + "%");
+    $("pv-options").innerHTML = options.map(v => {
+      const s = scenario(v);
+      return `<button class="pv-line" data-amount="${v}" aria-pressed="${v===amount}"><strong>$${v}</strong>
+        <span class="pv-volume"><i><b style="width:${100*s.review.candidate/s.total_records}%"></b></i>${s.review.candidate}</span>
+        <span>${signed(s.review.net)}</span><span>${s.changed_records}</span><span class="${s.verify_passed?'':'pv-fail'}">${s.pass_rate}%</span></button>`;
+    }).join("");
+    $("pv-options").querySelectorAll("button").forEach(b => b.onclick = () => {
+      change(Number(b.dataset.amount));
+      $("pv-options").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    });
+    $("pv-base").textContent = T("基准 v1 在 $500 下有 "+q.baseline+" 笔人工复核。v2 还调整了风险、破损和重复退款规则。",
+      "v1 at $500 had "+q.baseline+" reviews. v2 also changes risk, damage and repeat-refund handling.");
+    $("pv-scope").textContent = T("候选规则申请的权限　","Requested input · ") + r.capabilities.candidateDeclared.join(", ");
+    $("pv-result").textContent = "";
+    const pass = r.verify_passed;
+    const cards = [
+      [T("人工复核净增","Net reviews"),signed(q.net),T("转入 "+q.entered+" · 退出 "+q.exited,"In "+q.entered+" · Out "+q.exited)],
+      [T("决策或原因变化","Changed outcomes"),r.changed_records, T("占样本 ","Of sample · ")+(100*r.changed_records/r.total_records).toFixed(1)+"%"],
+      [T("变化订单总额","Affected value"),money(r.financial_impact.changed_usd),T("订单面值，非损益","Face value, not savings")],
+      [T("基准匹配率","Baseline match"),r.pass_rate+"%",(pass?T("达标","Pass"):T("未达标，禁止签名","Fail · signing blocked"))+" · ≥ "+r.required_pass_rate+"%"]
+    ];
+    $("pv-kpis").innerHTML = cards.map(([key,val,tip],i) =>
+      `<div><small>${key}</small><strong>${val}</strong><span class="${i===3?(pass?'pv-pass':'pv-fail'):''}">${tip}</span></div>`).join("");
+    filters();
+  }
+  function filters() {
+    $("pv-filters").innerHTML = Object.entries(kinds()).map(([k,label])=>
+      `<button data-kind="${k}" aria-pressed="${filter===k}">${label}　${k==='all'?report.changed_records:report.counts[k]}</button>`).join("");
+    $("pv-filters").querySelectorAll("button").forEach(b=> b.onclick = () => {
+      filter = b.dataset.kind;
+      page = 0;
+      filters();
+      $("pv-filters").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    });
+    rows();
+  }
+  function rows() {
+    const data = report.samples.filter(v => (filter === "all" || v.kind === filter) &&
+       String(v.id).toLowerCase().includes(query.trim().toLowerCase()));
+    const size = 10, offset = size * page;
+    $("pv-size").textContent = data.length + " / " + report.changed_records;
+    $("pv-body").innerHTML = data.slice(offset,offset+size).map(v =>
+      `<tr><td>${escape(v.id)}</td><td>${money(v.amount)}</td><td>${v.days}</td><td>${v.prior_refunds}</td>
+      <td>${decision(v.baseline)}</td><td>${decision(v.candidate)}</td><td><span class="pv-tag ${v.kind}">${kinds()[v.kind]}</span></td></tr>`).join("") ||
+      `<tr><td colspan="7">${T("没有符合条件的变化订单","No matching changes")}</td></tr>`;
+    $("pv-count").textContent = (data.length ? offset+1 : 0)+"–"+Math.min(offset+size,data.length)+" / "+data.length;
+    $("pv-prev").disabled = !page;
+    $("pv-next").disabled = offset + size >= data.length;
+  }
+  function download(ext, content, mime) {
+    const a = document.createElement("a");
+    a.download = "provum-refund-"+amount+"."+ext;
+    a.href = URL.createObjectURL(new Blob([content], {type:mime+";charset=utf-8"}));
+    a.click();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
+  }
+  let lastLoaded;
+  function openEditor(mode) {
+    const source = $("code").value;
+    if (mode !== "resume" && source !== lastLoaded && !Object.values(api.presets).includes(source) &&
+        !confirm(T("这将替换工作台中的代码，未保存的修改会丢失。继续吗？","Replace the current editor contents? Unsaved changes will be lost."))) return;
+    root.hidden = true;
+    $("app").hidden = false;
+    document.documentElement.lang = "en";
+    window.scrollTo(0,0);
+    if (mode === "load") {
+      lastLoaded = report.rule_source;
+      api.loadEditorFile("preview.pv",lastLoaded);
+      $("step-impact").click();
+    }
+    if (mode === "story") $("step-story").click();
+  }
+  $("back-overview").onclick = () => {
+    api.story.stop();
+    $("app").hidden = true;
+    root.hidden = false;
+    document.documentElement.lang = en ? "en":"zh-CN";
+    window.scrollTo(0,0);
+  };
+  mount();
+  $("app").hidden = true;
+  root.hidden = false;
+})(globalThis.ProvumPlayground);
 </script>
 </body>
 </html>

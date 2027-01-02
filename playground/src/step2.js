@@ -104,7 +104,6 @@
       return refuse("E_SEAL_DIFF_FAILED", "Diff failed; refusing to sign.", { check: checked, verify: vd.verify, diff: vd.diff, webcrypto: status });
     }
 
-    fs.writeFileSync("/playground/" + file, source);
     const header = H.preprocess(source);
     const ruleFn = (header.verify && header.verify.fn) || (header.diff && header.diff.fn) || "decide";
     const harness = header.stripped + "\nprint(" + ruleFn + "(input(\"case\")))\n";
@@ -423,6 +422,7 @@
       '<pre translate="no" class="json notranslate">' + esc(JSON.stringify(result, null, 2)) + "</pre>";
   }
 
+  api.runDemoSeal = runSeal;
   async function runSeal() {
     showTab("seal");
     const ed = editor();

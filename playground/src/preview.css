@@ -1,0 +1,85 @@
+#overview[hidden],#app[hidden]{display:none!important}
+#back-overview{white-space:nowrap}
+#overview{--ink:#112d3e;--quiet:#536c7c;--edge:#d9e4e9;--sea:#007762;min-height:100%;background:#f2f6f8;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#overview :is(h1,h2,p){margin:0}
+#overview h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.03em;line-height:1.4;margin:6px 0}
+#overview h2{font-size:17px;letter-spacing:-.015em}
+#overview :is(p,small,footer){color:var(--quiet);font-size:13px;font-weight:400}
+#overview header{background:white;border-bottom:1px solid var(--edge);padding:14px 0}
+#overview .pv-wrap{width:min(1140px,94%);margin:auto}
+#overview :is(.pv-row,.pv-brand,nav,.pv-volume){display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#overview .pv-row{justify-content:space-between}
+#overview .pv-brand{font-size:22px;font-weight:700;letter-spacing:-1px}
+#overview .pv-brand small{font-size:11px;letter-spacing:.4px;padding:2px 6px;background:#edf3f5;border-radius:5px}
+#overview :where(button,input){font:inherit;color:inherit;min-width:0}
+#overview :where(button,input[type=search]){font-size:13px;background:#fff;border-radius:8px;border:1px solid #cfdee3;padding:8px 14px;font-weight:500}
+#overview button:disabled{cursor:default;opacity:.45}
+#overview button:hover:not(:disabled){border-color:#008778;color:var(--sea);background:#f3fffb}
+#overview :focus-visible{outline:3px solid #26aab9;outline-offset:2px}
+#overview .pv-solid,#overview .pv-solid:hover:not(:disabled){background:#087967;color:white;border-color:#087967}
+#overview .pv-solid:hover:not(:disabled){background:#00594b}
+#overview :is(#pv-lang,#pv-reset){background:transparent;border:none;color:var(--sea);padding:4px}
+#overview .pv-lead{margin:32px 0 22px;align-items:flex-end;gap:15px}
+#overview .pv-eyebrow{font-size:12px;letter-spacing:.09em;font-weight:600;color:var(--sea);display:flex;align-items:center;gap:9px}
+#overview .pv-eyebrow i{display:block;width:7px;height:7px;border-radius:100%;background:#00977e;box-shadow:0 0 0 4px #daf2ed}
+#overview .pv-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px}
+#overview section{min-width:0;background:#fff;border:1px solid var(--edge);border-radius:15px;padding:22px;box-shadow:0 2px 4px #13334305}
+#overview .pv-dial{background:linear-gradient(120deg,#102c40,#103f4a);border:0;color:white}
+#overview .pv-dial :is(p,small){color:#c2d7df}
+#overview .pv-dial p{margin:13px 0 6px;max-width:52ch}
+#overview .pv-dial #pv-reset,#overview .pv-dial button{background:transparent;border:0;padding:5px 0;color:#72e6c7}
+#overview .pv-dial button:hover{color:white;background:transparent}
+#overview output{font-size:43px;line-height:1.65;font-weight:600;letter-spacing:-1px;margin-right:10px}
+#overview #pv-slider{width:100%;display:block;cursor:pointer;height:24px;margin:0;background:linear-gradient(to right,#4cdbb9 var(--fill),#416271 var(--fill)) center/100% 5px no-repeat;appearance:none}
+#pv-slider::-webkit-slider-thumb{appearance:none;height:18px;width:18px;border-radius:50%;background:white;border:3px solid #45d4b5;box-shadow:0 0 0 4px #45d4b528}
+#pv-slider::-moz-range-thumb{border-radius:50%;background:white;border:3px solid #45d4b5}
+#overview .pv-line{display:grid;grid-template-columns:14% 40% 14% 15% 17%;width:100%;padding:9px 13px;text-align:right;align-items:center;font-size:14px;border-color:transparent}
+#overview .pv-head{margin-top:10px;font-size:12px;color:var(--quiet)}
+#overview .pv-line span:nth-child(-n+2),#overview .pv-line strong{text-align:left}
+#overview button[aria-pressed=true]{color:#006659;background:#ebf9f5;border-color:#a3dfcf}
+#overview .pv-volume{flex-wrap:nowrap}
+#overview .pv-volume i{width:72%;border-radius:5px;height:9px;background:#ebf0f4;overflow:hidden}
+#overview .pv-volume b{display:block;height:100%;background:#85a7b6;border-radius:5px}
+#overview [aria-pressed=true] .pv-volume b{background:#079b81}
+#overview #pv-base{margin-top:12px}
+#overview #pv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0;padding:20px 0}
+#overview #pv-kpis div{padding:0 23px;border-right:1px solid var(--edge);font-size:13px;color:var(--quiet)}
+#overview #pv-kpis div:last-child{border:none}
+#overview #pv-kpis strong{display:block;font-size:clamp(22px,2.2vw,30px);margin:1px 0;font-weight:600;color:var(--ink);letter-spacing:-.025em}
+#overview .pv-proof{background:#e6eff4;border-radius:10px;margin:0 0 16px;padding:10px 18px;font-size:13px}
+#overview .pv-proof p:not(:empty){margin-top:4px}
+#overview .pv-proof button{padding:5px 10px}
+#overview .pv-pass{color:var(--sea);font-weight:600}
+#overview .pv-fail{color:#b13723;font-weight:600}
+#overview #pv-filters{margin:16px 0}
+#overview #pv-filters button{padding:5px 10px}
+#overview #pv-find{width:220px;max-width:100%}
+#overview .pv-scroll{overflow:auto}
+#overview table{border-collapse:collapse;font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);width:100%;white-space:nowrap}
+#overview :is(th,td){padding:11px 13px;text-align:left;border-bottom:1px solid #edf2f5}
+#overview th{background:#f4f7fa;color:#546d80;font-weight:500}
+#overview td:first-child{font-family:Consolas,monospace}
+#overview tbody tr:hover{background:#f8fafb}
+#overview .pv-tag{font-size:12px;background:#eff2f5;padding:4px 9px;border-radius:6px}
+#overview .to_manual_review{color:#205791;background:#ebf3ff}
+#overview .looser{color:#18614b;background:#e5f7f0}
+#overview .stricter{color:#954a0b;background:#fff2df}
+#overview .pv-pages{margin-top:15px}
+#overview footer{text-align:center;padding:20px 0 30px}
+@media(max-width:920px){
+ #overview .pv-grid{grid-template-columns:1fr}
+ #overview #pv-kpis{grid-template-columns:1fr 1fr;row-gap:15px}
+ #overview #pv-kpis div:nth-child(2){border:0}
+}
+@media(max-width:580px){
+ #overview header .pv-row{justify-content:center}
+ #overview .pv-lead{margin:20px 0}
+ #overview section{padding:15px 12px}
+ #overview .pv-line{grid-template-columns:16% 29% 16% 19% 20%;padding:9px 4px;font-size:12px}
+ #overview .pv-volume i{width:48%}
+ #overview #pv-kpis div{padding:0 10px;font-size:12px}
+ #overview #pv-kpis strong{font-size:20px}
+ #overview button{padding:7px 9px}
+ #overview #pv-find{width:100%}
+ #overview h2{font-size:16px}
+}

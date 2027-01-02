@@ -49,8 +49,8 @@ const moduleSrc = modules.map(([name, file]) => {
 }).join("\n");
 
 const runtime = read(path.join(srcDir, "runtime.js"));
-const app = read(path.join(srcDir, "app.js")) + "\n" + read(path.join(srcDir, "step2.js")) + "\n" + read(path.join(srcDir, "impact.js")) + "\n" + read(path.join(srcDir, "story.js")) + "\n" + read(path.join(srcDir, "translate.js"));
-const css = read(path.join(srcDir, "style.css"));
+const app = read(path.join(srcDir, "app.js")) + "\n" + read(path.join(srcDir, "step2.js")) + "\n" + read(path.join(srcDir, "impact.js")) + "\n" + read(path.join(srcDir, "story.js")) + "\n" + read(path.join(srcDir, "translate.js")) + "\n" + read(path.join(srcDir, "preview.js"));
+const css = read(path.join(srcDir, "style.css")) + "\n" + read(path.join(srcDir, "preview.css"));
 let html = read(path.join(srcDir, "index.template.html"));
 
 const banner = "<!-- Provum Playground Step 2. Built by build-playground.js. Offline, zero external requests. -->\n";
@@ -59,7 +59,7 @@ const runtimeBlock = "globalThis.__PROVUM_FILES__ = " + safeJson(files) + ";\n" 
 html = html.replace("/*PROVUM_CSS*/", () => css);
 html = html.replace("/*PROVUM_RUNTIME*/", () => runtimeBlock);
 html = html.replace("/*PROVUM_APP*/", () => app);
-html = banner + html;
+html = banner + "<!--\n" + read(path.join(root, "LICENSE")).trim() + "\n-->\n" + html;
 
 if (/https?:\/\//i.test(html.replace(/http:\/\/www\.w3\.org/g, ""))) {
   // Allow none. Fail if a remote URL slipped in.

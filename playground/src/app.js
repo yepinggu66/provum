@@ -106,12 +106,13 @@
     return { format, ok: false, mode: format === "PROVUM-DIFF-1" ? "diff" : "verify", engine: "js", file, diagnostics: [d] };
   }
 
-  function verifyDiff(source, fileName) {
+  function verifyDiff(source, fileName, observe) {
     const file = fileName || "editor.pv";
-    mount(file, source);
+    // Do not overwrite editor presets.
+    mount("candidate-edit.pv", source);
     mount(DATASET, preset(DATASET));
     mount(BASELINE, preset(BASELINE));
-    const pathFile = "/playground/" + file;
+    const pathFile = "/playground/candidate-edit.pv";
     let rule;
     try { rule = V.loadRule(pathFile); }
     catch (e) {
@@ -155,13 +156,16 @@
     };
 
     const basePath = (dspec && dspec.baseline) || BASELINE;
+    if (basePath !== BASELINE || [vspec, dspec].some(s => s && ((s.dataset && s.dataset !== DATASET) || (s.input && s.input !== "refund.history") || (s.fn && s.fn !== fn)))) {
+      return { verify, diff: fail("PROVUM-DIFF-1", file, {code:"E_DATASET",message:"Use the embedded refund history and refund_v1.pv baseline."}) };
+    }
     let base;
     try { base = V.loadRule("/playground/" + BASELINE, { fn, limit: rule.limit }); }
     catch (e) {
       if (e instanceof V.ProvumError) return { verify, diff: fail("PROVUM-DIFF-1", file, e) };
       throw e;
     }
-    const dres = V.runDiff(rule, base, ds, null);
+    const dres = V.runDiff(rule, base, ds, null, observe);
     const ddiags = (rule.warnings || []).slice();
     if (!dres.ok) ddiags.push(H.diag("E_DIFF_FAILED", "error", null, null, "diff hit " + dres.errors + " execution errors", "inspect the error samples; every record must run within the step budget in both versions"));
     const diff = {

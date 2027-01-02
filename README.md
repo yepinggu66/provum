@@ -3,7 +3,11 @@
 **[Try the 60-second Browser Playground](https://provum.weixiayu.com/)**
 
 **AI writes. Provum verifies. You decide.**  
-*Replay AI-generated business rules against 1,000 past decisions before shipping.*
+*Replay AI-generated refund rules against 1,000 synthetic orders before shipping.*
+
+The overview opens in Chinese for Chinese browser locales and English otherwise. Switch languages at the top, compare thresholds and export all changed decisions. Open **View rule & demo signing** for the selected policy, or **Workbench** to resume your editor.
+
+The [demo generator](examples/provum/gen_refund_history.js) assigns every label using the v1 rule. Match measures agreement with v1, including reasons. It cannot establish that a refund is correct. Dollar amounts are order face values. The default minimum match is 80%. A $375 threshold gives 79.1% and must fail verification. A $400 threshold gives 81.5% and meets this demo requirement. Browser signing uses a local session key and has no effect on live orders.
 
 > Status: V2.1 Impact Preview. Interactive threshold sliders with live financial impact, 60-second guided 8-act story demo (`▶ 60s Story`), capability declarations, step budgets, structured diagnostics, history replay (`verify` / `diff`), Ed25519 signed releases (`provum seal --approve`), and deterministic cross-engine verification (`provum audit`) work today across both JS and Go engines. Provum has not had an independent security audit.
 

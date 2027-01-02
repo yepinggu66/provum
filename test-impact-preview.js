@@ -35,6 +35,18 @@ assert.equal(tightRep.ok, true);
 assert.ok(tightRep.changed_records > rep.changed_records, "tighter threshold flips more decisions");
 console.log("PASS tighter threshold ($250):", tightRep.changed_records, "flipped | total $ impacted:", tightRep.financial_impact.changed_usd);
 
+// Moving a demo control should not change the verification policy.
+for (const [amountThreshold, expected] of [[350, 77], [375, 79.1], [400, 81.5]]) {
+  const rule = pg.generateImpactRule({amountThreshold, daysWindow:30, maxPrior:3, chargebackReview:true, damagedExempt:true});
+  const impact = pg.impactPreview(rule);
+  assert.equal(impact.required_pass_rate, 80);
+  assert.equal(impact.pass_rate, expected);
+  assert.equal(impact.verify_passed, expected >= 80);
+  assert.equal(impact.verify_passed, pg.verifyDiff(rule).verify.ok);
+  assert.ok(pg.buildImpactHtmlReport(impact).includes(expected >= 80 ? "Verification: PASS" : "Verification: FAIL"));
+}
+console.log("PASS 350 and 375 fail the unchanged 80% requirement, 400 passes");
+
 // 3. Simulated AI PII leak is blocked before execution
 const leakSrc = pg.generateImpactRule({ amountThreshold: 400, daysWindow: 30, maxPrior: 3, chargebackReview: true, damagedExempt: true, leakEmail: true });
 const leakRep = pg.impactPreview(leakSrc, "leak.pv");
@@ -56,3 +68,41 @@ const totalMs = pg.storyMeta.acts.reduce((s, a) => s + a.durationMs, 0);
 assert.equal(totalMs, 60000, "story acts sum to exactly 60,000 ms");
 assert.ok(html.includes('id="step-story"') && html.includes('id="story-bar"'), "story UI controls are embedded");
 console.log("PASS 60s Story Demo verified (8 acts, 60,000 ms total)");
+
+// The business view and both exports must be based on the same engine decisions.
+for (const [limit, changed, entered, exited, net, rate, cents] of [
+  [250, 341, 274, 5, 269, 65.9, 12061109],
+  [400, 185, 126, 8, 118, 81.5, 7060229],
+  [450, 142, 87, 9, 78, 85.8, 5231952],
+  [500, 102, 49, 11, 38, 89.8, 3326895],
+]) {
+  const r = pg.refundScenario(limit);
+  assert.equal(r.total_records, 1000);
+  assert.equal(r.required_pass_rate, 80);
+  assert.equal(r.pass_rate, rate);
+  assert.equal(r.verify_passed, rate >= 80);
+  assert.equal(r.review.baseline, 189);
+  assert.equal(r.review.entered, entered);
+  assert.equal(r.review.exited, exited);
+  assert.equal(r.review.net, net);
+  assert.equal(r.review.candidate, 189 + entered - exited);
+  assert.equal(r.samples.length, changed);
+  assert.equal(new Set(r.samples.map(x=>x.id)).size, changed);
+  assert.equal(r.samples.reduce((a,x)=>a+Math.round(x.amount*100),0), cents);
+  assert.equal(Math.round(r.financial_impact.changed_usd * 100), cents);
+  const report = pg.buildImpactHtmlReport(r);
+  assert.equal(report.split("<tr><td>").length-1, changed);
+  assert.ok(report.includes(r.hashes.baseline_bytecode_sha256));
+  const d = pg.verifyDiff(r.rule_source, "preview.pv").diff;
+  assert.equal(d.candidate_sha256, r.hashes.candidate_bytecode_sha256);
+  for (const key of Object.keys(r.counts)) assert.equal(r.counts[key], d[key]);
+}
+assert.equal(tightRep.required_pass_rate, 80);
+assert.equal(tightRep.verify_passed, false);
+assert.equal(pg.impactPreview(v2.replace("refund_v1.pv","other.pv")).blocked, true);
+assert.equal(pg.impactPreview(v2.replace("refund_history_1000.jsonl","other.jsonl")).blocked, true);
+assert.equal(pg.impactPreview(v2.replace("200000","1")).blocked, true);
+assert.equal(pg.impactPreview(tightSrc, "refund_v1.pv").changed_records, 341);
+assert.equal(pg.impactPreview(v2, "refund_v2.pv").changed_records, 185);
+assert.equal(pg.impactPreview(pg.presets["refund_v1.pv"], "refund_v1.pv").changed_records, 0);
+console.log("PASS 4 thresholds, review flows, complete reports, cents, fixed baseline and failed replay");

@@ -238,7 +238,7 @@ function runVerify(rule, ds, spec, extraGrants) {
   return { ok, total, passed, failed, pass_rate: passRate, errors, max_steps_used: maxSteps, required_pass_rate: required, against, expect, samples, elapsed_ms: Math.round(elapsed * 1000) / 1000 };
 }
 
-function runDiff(cand, base, ds, extraGrants) {
+function runDiff(cand, base, ds, extraGrants, observe) {
   const t0 = process.hrtime.bigint();
   const counts = { unchanged: 0, stricter: 0, looser: 0, to_manual_review: 0, other_change: 0 };
   let errors = 0, maxSteps = 0;
@@ -256,6 +256,7 @@ function runDiff(cand, base, ds, extraGrants) {
     }
     const change = classifyChange(b.decision, c.decision);
     counts[change]++;
+    if (observe) observe(rec, id, b.decision, c.decision, change);
     if (change !== "unchanged" && samples.length < MAX_SAMPLES) samples.push({ id, index: i + 1, change, old: b.decision, new: c.decision, fields: keyFields(rec) });
   });
   const elapsed = Number(process.hrtime.bigint() - t0) / 1e6;
